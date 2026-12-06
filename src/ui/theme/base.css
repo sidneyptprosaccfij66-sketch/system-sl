@@ -308,14 +308,15 @@ html.lite :is(.lvl-comet, .lvl-rib, .lvl-sheen) { animation: none; }
 .quest-row.is-done .plan-card { opacity: 0.62; }
 .quest-row.is-done .quest-bar { opacity: 0.5; }
 .quest-row.is-done .qr-title { text-decoration: line-through; }
-.now-line { position: absolute; left: 50px; right: 0; top: -5px; height: 1.5px; background: var(--accent); box-shadow: 0 0 8px var(--accent); z-index: 2; pointer-events: none; }
+/* The «now» line: placed by DayTimeline (translateY = the current time), glides between updates, never blinks. */
+.now-line { position: absolute; left: 50px; right: 0; top: -0.75px; height: 1.5px; background: var(--accent); box-shadow: 0 0 8px var(--accent); z-index: 2; pointer-events: none; }
 .now-line > span { position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-text); }
 @media (prefers-reduced-motion: no-preference) {
-  /* ten 2.8 s pulses packed into one 28 s cycle: fewer loop restarts (perf.test.mjs) */
-  html:not(.lite) .now-line { animation: now-pulse 28s ease-in-out infinite; }
+  .now-line { transition: transform 1.2s var(--ease); }
 }
-@keyframes now-pulse { 0% { opacity: 1; } 5% { opacity: 0.45; } 10% { opacity: 1; } 15% { opacity: 0.45; } 20% { opacity: 1; } 25% { opacity: 0.45; } 30% { opacity: 1; } 35% { opacity: 0.45; } 40% { opacity: 1; } 45% { opacity: 0.45; } 50% { opacity: 1; } 55% { opacity: 0.45; } 60% { opacity: 1; } 65% { opacity: 0.45; } 70% { opacity: 1; } 75% { opacity: 0.45; } 80% { opacity: 1; } 85% { opacity: 0.45; } 90% { opacity: 1; } 95% { opacity: 0.45; } 100% { opacity: 1; } }
-html.is-scrolling .now-line { animation-play-state: paused; }
+.sync-chip { display: block; margin: 8px 0 0 auto; min-height: 32px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--accent-text); font-size: var(--t-13); }
+.sync-chip:disabled { opacity: 0.6; }
+.sync-chip.is-warn { color: var(--danger); }
 
 .tick path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tick-draw 260ms var(--ease-enter) forwards; }
 @keyframes tick-draw { to { stroke-dashoffset: 0; } }

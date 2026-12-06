@@ -12,7 +12,6 @@ export function QuestRow({ task, now, onToggle, onOpen }: { task: Task; now: boo
   return (
     <div className={`quest-row tl-block${done ? ' is-done' : ''}${now ? ' is-now' : ''}`} data-quest-stat={task.stat}
       style={{ '--stat': `var(--${task.stat.toLowerCase()})` } as CSSProperties}>
-      {now && <div className="now-line" aria-hidden="true"><span /></div>}
       <span className="quest-time num">{task.dueTime}</span>
       <span className="quest-bar" aria-hidden="true" />
       <div className="glass plan-card">

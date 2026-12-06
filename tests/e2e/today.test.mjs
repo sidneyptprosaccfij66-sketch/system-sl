@@ -69,7 +69,23 @@ test('a long quest title takes at most two lines and the checkbox keeps its 44 p
   assert.ok(m.boxLeft >= m.titleRight, 'the checkbox sits to the right of the title');
 }));
 
-test('the XP-for-today counter is announced politely', () => withApp('', async ({ page }) => {
+// The «now» line in «План дня» stands at the current time: 12:45 MSK is halfway through «Пара» (12:00–13:30).
+test('the now line moves with the time inside the running block and does not blink', () => withApp('&now=2026-11-03T09:45:00Z', async ({ page }) => {
+  const today = await nav(page, 'Сегодня');
+  const line = today.locator('.now-line');
+  await line.waitFor();
+  const m = await today.evaluate((sec) => {
+    const row = [...sec.querySelectorAll('.quest-row')].find((r) => r.textContent.includes('Пара: Управление данными'));
+    const r = row.getBoundingClientRect();
+    const l = sec.querySelector('.now-line').getBoundingClientRect();
+    return { share: (l.top + l.height / 2 - r.top) / r.height, blink: sec.querySelector('.now-line').getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length };
+  });
+  assert.ok(Math.abs(m.share - 0.5) < 0.06, `line at ${Math.round(m.share * 100)}% of the block`);
+  assert.equal(m.blink, 0);
+  assert.equal(await line.getAttribute('aria-hidden'), 'true');
+}));
+
+test('the XP-for-today counter is announced politely',() => withApp('', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
   const chip = today.locator('.xp-today');
   assert.equal(await chip.getAttribute('aria-live'), 'polite');

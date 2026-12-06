@@ -12,6 +12,7 @@ import { HabitTile } from '../components/HabitTile';
 import { WaterCounter } from '../components/WaterCounter';
 import { QuickAdd, TaskEditor, TaskRow, useToggleTask, type EditorTarget } from '../components/tasks';
 import { longDateCap, relDay } from '../components/format';
+import { CalendarSyncChip } from '../components/CalendarSection';
 
 export function TodayScreen() {
   const s = useGame();
@@ -79,6 +80,7 @@ export function TodayScreen() {
           <h2 id="plan-h" className="dq-title">План дня</h2>
           <span className="dq-sub">по времени</span>
         </div>
+        <CalendarSyncChip />
         {timed.length === 0 && untimed.length === 0 && <p className="empty">План дня пуст. Квесты появятся после вечернего отчёта.</p>}
         <DayTimeline tasks={timed} onToggle={(t, el) => toggle(t, el)} onOpen={open} clock={engine.now} />
         {untimed.length > 0 && <>

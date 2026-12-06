@@ -10,9 +10,27 @@ import { Background } from '../fx/Background';
 import { setSoundEnabled } from '../fx/sound';
 import { App } from './App';
 import { GOOGLE_CLIENT_ID } from '../../firebase/config';
-import { getCalendarToken } from '../../calendar/gis';
-import { createCalendarApi } from '../../calendar/api';
-import { runSync } from '../../calendar/runSync';
+import { getCalendarToken, preloadGis, setCalendarAccount, syncCalendar } from '../../calendar/gis';
+import { startAutoSync } from '../../calendar/autoSync';
+
+/** Background sync while the app is open; it only uses a live token and never opens Google by itself. */
+function startCalendarAutoSync(e: Engine): () => void {
+  const cal = () => e.getState()?.profile.settings.calendar;
+  if (cal()?.connected) void preloadGis().catch(() => { /* offline: the button will retry */ });
+  return startAutoSync({
+    now: Date.now,
+    isConnected: () => Boolean(cal()?.connected),
+    lastSyncAt: () => cal()?.lastSyncAt,
+    silentToken: () => getCalendarToken(GOOGLE_CLIENT_ID, 'silent'),
+    sync: () => syncCalendar(e, GOOGLE_CLIENT_ID, 'silent'),
+    onVisible: (cb) => {
+      const h = () => { if (document.visibilityState === 'visible') cb(); };
+      document.addEventListener('visibilitychange', h);
+      return () => document.removeEventListener('visibilitychange', h);
+    },
+    every: (cb, ms) => { const t = setInterval(cb, ms); return () => clearInterval(t); },
+  });
+}
 
 type Phase = { kind: 'loading' } | { kind: 'offline'; message: string } | { kind: 'signedOut' } | { kind: 'onboarding'; name: string } | { kind: 'ready' };
 
@@ -32,6 +50,7 @@ export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [engine, setEngine] = useState<Engine | null>(null);
   const api = useRef<FirebaseApi | null>(null);
+  const stopSync = useRef<(() => void) | null>(null);
   const demo = forceDemo ? { ...readDemoParams(location.search), demo: true } : readDemoParams(location.search);
 
   const startEngine = async (e: Engine, name: string) => {
@@ -40,9 +59,7 @@ export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
     setSoundEnabled(Boolean(e.getState()?.profile.settings.sound));
     e.subscribe(() => setSoundEnabled(Boolean(e.getState()?.profile.settings.sound)));
     if (res === 'ready') e.autoTick();
-    if (res === 'ready' && !demo.demo && GOOGLE_CLIENT_ID && e.getState()?.profile.settings.calendar.connected) {
-      getCalendarToken(GOOGLE_CLIENT_ID, false).then((t) => runSync(e, createCalendarApi(t))).catch(() => { /* needs a tap on "Синхронизировать" */ });
-    }
+    if (!demo.demo && GOOGLE_CLIENT_ID) { stopSync.current?.(); stopSync.current = startCalendarAutoSync(e); }
     setPhase(res === 'new' ? { kind: 'onboarding', name } : { kind: 'ready' });
   };
 
@@ -57,14 +74,16 @@ export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
     loadFirebase().then((a) => {
       api.current = a;
       unsub = a.onUser((u: User | null) => {
+        stopSync.current?.(); stopSync.current = null;
         if (!u) { setEngine(null); setPhase({ kind: 'signedOut' }); return; }
+        setCalendarAccount(u.email);
         setPhase({ kind: 'loading' });
         const today = () => dayKeyOf(Date.now(), 'Europe/Moscow', 0);
         const e = createEngine(createFirestoreRepo(a, u.uid, today), { clock: Date.now, rng: Math.random, newId: makeId });
         startEngine(e, u.displayName ?? 'Игрок').catch((err) => setPhase({ kind: 'offline', message: String(err) }));
       });
     }).catch((e) => setPhase({ kind: 'offline', message: e instanceof FirebaseNotConfiguredError ? 'Нет настроек Firebase' : 'Нет связи с сервером' }));
-    return () => unsub?.();
+    return () => { unsub?.(); stopSync.current?.(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (phase.kind === 'loading') return <GateScreen><p className="sys gate-msg">CONNECTING…</p></GateScreen>;
