@@ -6,7 +6,7 @@ import { isUnlocked } from '../../game/skills';
 import { todayKey } from '../../game/state';
 import { Counter } from '../fx/counter';
 import { ProgressBar } from '../fx/progressBar';
-import { RankBadge } from '../fx/rankBadge';
+import { RankCrest } from '../components/RankCrest';
 import { StatIcon } from '../fx/statIcons';
 import { PenaltyBanner } from '../components/PenaltyBanner';
 
@@ -35,7 +35,7 @@ export function StatusScreen() {
               </div>
               <span className="hero-divider" aria-hidden="true" />
               <div className="hero">
-                <RankBadge rank={rank} size="hero" label={`Ранг охотника ${rank}`} />
+                <RankCrest rank={rank} size={56} />
                 <span className="sys hero-label">Rank</span>
               </div>
             </div>

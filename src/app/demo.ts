@@ -13,22 +13,25 @@ import type { GameState as GS } from '../game/state';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
-export interface DemoParams { demo: boolean; fresh: boolean; penalty: boolean; now?: number }
+export interface DemoParams { demo: boolean; fresh: boolean; penalty: boolean; now?: number; level?: number }
 
 export function readDemoParams(search: string): DemoParams {
   const q = new URLSearchParams(search);
   const nowStr = q.get('now');
   const now = nowStr ? Date.parse(nowStr) : NaN;
-  return { demo: q.get('demo') === '1', fresh: q.get('fresh') === '1', penalty: q.get('penalty') === '1', now: Number.isFinite(now) ? now : undefined };
+  const level = Number(q.get('level'));
+  const p: DemoParams = { demo: q.get('demo') === '1', fresh: q.get('fresh') === '1', penalty: q.get('penalty') === '1', now: Number.isFinite(now) ? now : undefined };
+  if (Number.isInteger(level) && level >= 1 && level <= 120) p.level = level;
+  return p;
 }
 
-export function createDemoState(now: number, withPenalty = false): GameState {
+export function createDemoState(now: number, withPenalty = false, level = 12): GameState {
   let n = 0;
   const ctx: Ctx = { now: now - 60_000, newId: () => `demo${++n}`, rng: () => 0.3 };
   let s: GS = newGameState('Никита', now - 30 * 86400e3);
   const run = (o: Outcome) => { s = applyChanges(s, o.changes); };
   s = { ...s, profile: { ...s.profile, firstDay: addDays(todayKey(s, now), -30), lastEvaluatedDay: addDays(todayKey(s, now), -1),
-    totals: { xp: totalXpForLevel(12) + 320, stats: { STR: 26, VIT: 12, INT: 41, MST: 6, DIS: 20, CHA: 4 } } } };
+    totals: { xp: totalXpForLevel(level) + 320, stats: { STR: 26, VIT: 12, INT: 41, MST: 6, DIS: 20, CHA: 4 } } } };
   const today = todayKey(s, now);
   for (const [title, stat] of [['50 отжиманий', 'STR'], ['Лечь до 00:30', 'VIT'], ['20 страниц книги', 'INT'], ['Без сладкого после 18:00', 'DIS']] as const) {
     run(createHabit(s, ctx, { title, stat, points: 2 }));
@@ -69,6 +72,6 @@ const KEY = 'system-demo-state';
 export function createDemoRepo(p: DemoParams, now: number): Repo {
   let saved: GameState | null = null;
   try { const raw = sessionStorage.getItem(KEY); saved = raw ? JSON.parse(raw) : null; } catch { /* storage unavailable */ }
-  const initial = saved ?? (p.fresh ? null : createDemoState(now, p.penalty));
+  const initial = saved ?? (p.fresh ? null : createDemoState(now, p.penalty, p.level));
   return createMemoryRepo(createMemoryStore(initial), (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } });
 }

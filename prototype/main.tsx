@@ -14,7 +14,7 @@ import { Counter } from '../src/ui/fx/counter';
 import { flyToStat } from '../src/ui/fx/flyToStat';
 import { isSoundEnabled, setSoundEnabled } from '../src/ui/fx/sound';
 import { StatIcon } from '../src/ui/fx/statIcons';
-import { RankBadge } from '../src/ui/fx/rankBadge';
+import { RankCrest } from '../src/ui/components/RankCrest';
 import { GateBadge } from '../src/ui/fx/gateBadge';
 import { DayTimeline } from '../src/ui/components/DayTimeline';
 
@@ -137,7 +137,7 @@ function App() {
                 </div>
                 <span className="hero-divider" aria-hidden="true" />
                 <div className="hero">
-                  <RankBadge rank={rank} size="hero" />
+                  <RankCrest rank={rank} size={64} />
                   <span className="sys hero-label">Rank</span>
                 </div>
               </div>
@@ -224,7 +224,7 @@ function App() {
             <p className="tl-section">Твой ранг охотника</p>
             <div className="rank-showcase">
               {(['E', 'D', 'C', 'B', 'A', 'S'] as Rank[]).map((r) => (
-                <div key={r} className="rank-cell"><RankBadge rank={r} size="hero" /></div>
+                <div key={r} className="rank-cell"><RankCrest rank={r} size={64} /></div>
               ))}
             </div>
             <p className="tl-section">Сложность заданий — врата подземелий</p>
