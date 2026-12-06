@@ -10,7 +10,7 @@ test('quick add suggests the stat; completing awards points; unchecking reverts'
   await today.getByLabel('Новое задание').fill('Лаба по ИСиТ');
   await today.getByRole('button', { name: 'Характеристика: INT' }).waitFor();
   await today.getByRole('radio', { name: 'Сложность C' }).click();
-  await today.getByRole('button', { name: 'Добавить' }).click();
+  await today.getByRole('button', { name: 'Добавить', exact: true }).click();
   await today.getByRole('checkbox', { name: 'Лаба по ИСиТ', exact: true }).click();
   await waitWindow(page, 'QUEST COMPLETED');
   await page.waitForFunction((b) => Number(document.querySelector('[data-stat="INT"]').dataset.points) === b + 3, before);
@@ -23,7 +23,7 @@ test('closing every habit completes the daily quest', () => withApp('', async ({
   const today = await nav(page, 'Сегодня');
   await today.getByRole('checkbox', { name: '20 страниц книги' }).click();
   await today.getByRole('checkbox', { name: 'Без сладкого после 18:00' }).click();
-  await today.getByRole('checkbox', { name: 'Вода' }).click();
+  for (let i = 0; i < 3; i++) await today.getByRole('button', { name: /Добавить стакан/ }).click();
   await waitWindow(page, 'DAILY QUEST COMPLETED');
 }));
 
@@ -37,4 +37,39 @@ test('penalty banner shows on Status and Today', () => withApp('&penalty=1', asy
   await page.getByText('PENALTY ZONE').first().waitFor();
   await nav(page, 'Сегодня');
   await page.getByText('PENALTY ZONE').first().waitFor();
+}));
+
+test('water: «Добавить стакан» is at least 44×44 and counts glasses', () => withApp('', async ({ page }) => {
+  const today = await nav(page, 'Сегодня');
+  const btn = today.getByRole('button', { name: /Добавить стакан/ });
+  const b = await btn.boundingBox();
+  assert.ok(b.width >= 44 && b.height >= 44, `button ${b.width}×${b.height}`);
+  await today.getByText('3 из 6').waitFor();
+  await btn.click();
+  await today.getByText('4 из 6').waitFor();
+}));
+
+test('a long quest title takes at most two lines and the checkbox keeps its 44 px zone', () => withApp('', async ({ page }) => {
+  const today = await nav(page, 'Сегодня');
+  const title = 'Очень длинное название квеста, '.repeat(5).slice(0, 120);
+  await today.getByLabel('Новое задание').fill(title);
+  await today.getByLabel('С: часы').selectOption('15');
+  await today.getByLabel('С: минуты').selectOption('00');
+  await today.getByRole('button', { name: 'Добавить', exact: true }).click();
+  const row = today.locator('.quest-row', { hasText: title.slice(0, 30) });
+  await row.waitFor();
+  const m = await row.evaluate((el) => {
+    const t = el.querySelector('.qr-title');
+    const cs = getComputedStyle(t);
+    return { h: t.clientHeight, lh: parseFloat(cs.lineHeight), check: el.querySelector('[role=checkbox]').getBoundingClientRect().width };
+  });
+  assert.ok(m.h <= 2 * m.lh + 1, `title ${m.h}px vs line ${m.lh}px`);
+  assert.equal(Math.round(m.check), 44);
+}));
+
+test('the XP-for-today counter is announced politely', () => withApp('', async ({ page }) => {
+  const today = await nav(page, 'Сегодня');
+  const chip = today.locator('.xp-today');
+  assert.equal(await chip.getAttribute('aria-live'), 'polite');
+  assert.match(await chip.textContent(), /\+\d+ XP за день/);
 }));

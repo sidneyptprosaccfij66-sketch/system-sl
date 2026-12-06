@@ -12,7 +12,7 @@ test('time is picked in 24-hour Moscow time and shown with the current Moscow ti
   await today.getByLabel('До: минуты').selectOption('15');
   const hours = await today.getByLabel('С: часы').locator('option').allTextContents();
   assert.ok(hours.includes('23') && !hours.some((h) => /AM|PM/i.test(h)));
-  await today.getByRole('button', { name: 'Добавить' }).click();
+  await today.getByRole('button', { name: 'Добавить', exact: true }).click();
   const block = today.locator('.tl-block', { hasText: 'Созвон с куратором' });
   await block.waitFor();
   assert.equal(await block.locator('.tl-time').textContent(), '21:30–22:15');

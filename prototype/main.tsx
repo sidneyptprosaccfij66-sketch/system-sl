@@ -211,9 +211,11 @@ function App() {
             </div>
             <p className="tl-section">По времени</p>
             <DayTimeline
-              items={tasks.filter((t) => t.start).map((t) => ({ id: t.id, title: t.title, start: t.start!, end: t.end!, stat: t.stat, rank: t.rank, points: t.points, done: t.done, fromCalendar: t.fromCalendar }))}
-              onToggle={(id) => { const t = tasks.find((x) => x.id === id); if (t) void complete(t); }}
-              rowRef={(id, el) => { rows.current[id] = el; }}
+              tasks={tasks.filter((t) => t.start).map((t) => ({
+                id: t.id, kind: 'task', title: t.title, stat: t.stat, rank: t.rank, points: t.points, dueDay: '2026-11-03', dueTime: t.start, endTime: t.end,
+                status: t.done ? 'done' : 'open', source: t.fromCalendar ? 'calendar' : 'manual', penalize: true, createdAt: 0,
+              }))}
+              onToggle={(task, el) => { const t = tasks.find((x) => x.id === task.id); if (t) { rows.current[t.id] = el; void complete(t); } }}
             />
           </div>
         </section>

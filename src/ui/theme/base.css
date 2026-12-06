@@ -272,47 +272,53 @@ a { color: var(--accent-text); }
 /* ---------- Reward label ---------- */
 .reward { font-family: var(--font-num); font-size: var(--t-12); font-weight: 500; color: var(--accent-text); white-space: nowrap; }
 
-/* ---------- Day timeline ---------- */
-.tl { position: relative; margin-top: 12px; }
-.tl-hour { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(255, 255, 255, 0.08); }
-.tl-hour-label { position: absolute; left: 0; top: -0.6em; font-family: var(--font-num); font-size: var(--t-12); color: var(--text-3); }
-.tl-now { position: absolute; left: 40px; right: 0; height: 0; border-top: 1.5px solid var(--accent); box-shadow: 0 0 8px var(--accent-glow); z-index: 3; pointer-events: none; }
-.tl-now-dot { position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-text); box-shadow: 0 0 10px var(--accent); }
-.tl-track { position: absolute; top: 0; bottom: 0; left: 48px; right: 0; }
-.tl-block {
-  position: absolute;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 10px 10px 14px;
-  border-radius: var(--r-m);
-  border: 1px solid var(--line);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+/* ---------- Day plan: quest rows ---------- */
+.plan-feed { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.plan-rail { position: absolute; left: 52px; top: 8px; bottom: 8px; width: 2px; background: rgba(255, 255, 255, 0.10); }
+.quest-row { position: relative; display: flex; align-items: stretch; gap: 12px; }
+.quest-time { flex: none; width: 38px; padding-top: 14px; font-size: var(--t-12); color: var(--text-3); text-align: right; }
+.quest-bar { flex: none; width: 8px; margin: 4px 0; border-radius: 8px; background: var(--stat, var(--accent)); transition: opacity 240ms; }
+.quest-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; transition: opacity 240ms; }
+.quest-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qr-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  transition: transform var(--t-press) var(--ease);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: var(--t-15);
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
-.tl-block::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--stat-color, var(--accent)); }
-.tl-block[data-stat='STR'] { --stat-color: var(--str); }
-.tl-block[data-stat='VIT'] { --stat-color: var(--vit); }
-.tl-block[data-stat='INT'] { --stat-color: var(--int); }
-.tl-block[data-stat='MST'] { --stat-color: var(--mst); }
-.tl-block[data-stat='DIS'] { --stat-color: var(--dis); }
-.tl-block[data-stat='CHA'] { --stat-color: var(--cha); }
-.tl-block.is-compact { align-items: center; padding-block: 6px; }
-.tl-block.is-compact .tl-body { display: flex; align-items: center; gap: 8px; }
-.tl-block.is-compact .tl-title { flex: 1; }
-.tl-block.is-compact .tl-time, .tl-block.is-compact .tl-cal { display: none; }
-.tl-block.is-done { opacity: 0.62; }
-.tl-block.is-done .tl-title { text-decoration: line-through; }
-.tl-body { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.tl-title { line-height: 1.3; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
-.tl-block.is-narrow { gap: 6px; padding: 8px 6px 8px 10px; font-size: var(--t-13); }
-.tl-block.is-narrow .check { width: 20px; height: 20px; }
-.tl-block.is-narrow .tl-time { display: none; }
-.tl-block.is-compact .tl-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--t-12); color: var(--text-2); }
+.quest-open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; background: none; text-align: left; }
+.quest-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--t-12); color: var(--text-2); }
+.quest-reward { color: var(--stat, var(--accent-text)); }
+.quest-check { position: relative; flex: none; width: 44px; height: 44px; margin: -7px -7px -7px 0; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+.quest-box { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 1.5px solid var(--stat, var(--accent)); color: #04060B; transition: background-color 180ms var(--ease), transform var(--t-press) var(--ease); }
+.quest-check:active .quest-box { transform: scale(0.92); }
+.quest-check[aria-checked='true'] .quest-box { background: var(--stat, var(--accent)); }
+.quest-gain { position: absolute; right: 0; top: -22px; font-size: var(--t-12); white-space: nowrap; color: var(--stat); opacity: 0; animation: gain-up 900ms var(--ease-enter) forwards; pointer-events: none; }
+@keyframes gain-up { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.quest-row.is-done .quest-card { opacity: 0.62; }
+.quest-row.is-done .quest-bar { opacity: 0.5; }
+.quest-row.is-done .qr-title { text-decoration: line-through; }
+.now-line { position: absolute; left: 50px; right: 0; top: -5px; height: 1.5px; background: var(--accent); box-shadow: 0 0 8px var(--accent); z-index: 2; pointer-events: none; }
+.now-line > span { position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-text); }
+@media (prefers-reduced-motion: no-preference) {
+  /* ten 2.8 s pulses packed into one 28 s cycle: fewer loop restarts (perf.test.mjs) */
+  html:not(.lite) .now-line { animation: now-pulse 28s ease-in-out infinite; }
+}
+@keyframes now-pulse { 0% { opacity: 1; } 5% { opacity: 0.45; } 10% { opacity: 1; } 15% { opacity: 0.45; } 20% { opacity: 1; } 25% { opacity: 0.45; } 30% { opacity: 1; } 35% { opacity: 0.45; } 40% { opacity: 1; } 45% { opacity: 0.45; } 50% { opacity: 1; } 55% { opacity: 0.45; } 60% { opacity: 1; } 65% { opacity: 0.45; } 70% { opacity: 1; } 75% { opacity: 0.45; } 80% { opacity: 1; } 85% { opacity: 0.45; } 90% { opacity: 1; } 95% { opacity: 0.45; } 100% { opacity: 1; } }
+html.is-scrolling .now-line { animation-play-state: paused; }
+
+.tick path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: tick-draw 260ms var(--ease-enter) forwards; }
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+
 .tl-time { font-family: var(--font-num); }
-.tl-cal { display: inline-grid; color: var(--accent-text); }
-.tl-gain { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
-.tl-block .gate.is-chip { --size: 22px; }
+.tl-cal { color: var(--accent-text); }
 .tl-section { margin: 16px 0 0; font-size: var(--t-13); color: var(--text-2); }
