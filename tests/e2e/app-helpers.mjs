@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 
 export const NOON = '2026-11-03T09:00:00Z'; // 12:00 MSK
 
-/** Opens the built app in demo mode with fixed clock; `fn` gets { page, url }. */
+/** Opens the built app in demo mode with fixed clock (`&now=…` in `query` overrides it); `fn` gets { page, url }. */
 export async function withApp(query, fn, viewport) {
   const app = await openApp(viewport ? { viewport } : {});
   try {
-    await app.page.goto(`${app.url}/index.html?demo=1&now=${NOON}${query}`);
+    const now = /(^|&)now=/.test(query) ? '' : `&now=${NOON}`;
+    await app.page.goto(`${app.url}/index.html?demo=1${now}${query}`);
     await app.page.locator('[data-app-ready]').waitFor({ timeout: 8000 });
     await fn(app);
     assert.deepEqual(app.errors, []);

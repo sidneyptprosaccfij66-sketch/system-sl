@@ -32,6 +32,15 @@ export function weekStart(day: DayKey): DayKey {
 
 export const dayOfMonth = (day: DayKey): number => Number(day.slice(8, 10));
 
+/** «5 декабря». */
+export const dayMonth = (day: DayKey): string => `${dayOfMonth(day)} ${MONTHS[Number(day.slice(5, 7)) - 1]}`;
+/** «5 дек». */
+export const dayMonthShort = (day: DayKey): string => `${dayOfMonth(day)} ${MONTHS[Number(day.slice(5, 7)) - 1].slice(0, 3)}`;
+export const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+export const MONTH_SHORT = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+/** One decimal with a Russian comma, no trailing «,0»: 3.5 → «3,5», 8.75 → «8,8», 4 → «4». */
+export const decimal1 = (n: number): string => n.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+
 export function relDay(day: DayKey, today: DayKey): string {
   if (day === today) return 'Сегодня';
   if (day === addDays(today, 1)) return 'Завтра';

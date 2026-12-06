@@ -28,9 +28,9 @@ test('the tab bar has five glass tabs, 64 px high and 16 px above the bottom', (
   assert.equal(m.stroke, '1.6');
 }));
 
-test('reports has a placeholder until the first evening report', () => withApp('', async ({ page }) => {
+test('the reports tab opens the reports section and is marked current', () => withApp('', async ({ page }) => {
   const reports = await nav(page, 'Отчёты');
-  await reports.getByText('Отчёты появятся после первого вечернего отчёта').waitFor();
+  await reports.getByRole('heading', { name: 'Отчёты' }).waitFor();
   await page.waitForTimeout(400); // let the scroll spy settle
   const link = page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name: 'Отчёты', exact: true });
   assert.equal(await link.getAttribute('aria-current'), 'page');
