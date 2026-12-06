@@ -1,59 +1,60 @@
-// Full-screen LEVEL UP / RANK UP scene (spec §10.3).
+// Full-screen System window for LEVEL_UP / RANK_UP (spec §5 «Level Up»).
+// «LEVEL UP» → «Уровень N» → emblem with orbiting comets → rank line → XP tiles → «Продолжить».
+// RANK UP uses the same window with the new rank crest in the centre. It waits for the player.
 import { useEffect, useRef } from 'react';
 import type { Rank } from '../../game/types';
-import { animate, wait } from './motion';
+import { hunterRank, totalXpForLevel } from '../../game/levels';
+import { LevelUpBadge } from '../components/LevelUpBadge';
 import { RankCrest } from '../components/RankCrest';
+import { RANK_FROM } from '../components/rankStyle';
+import { plural } from '../components/format';
 
-export function LevelUpScene({ variant, from, to, onDone }: { variant: 'level' | 'rank'; from: number | Rank; to: number | Rank; onDone: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
-  const title = useRef<HTMLSpanElement>(null);
-  const oldN = useRef<HTMLSpanElement>(null);
-  const newN = useRef<HTMLSpanElement>(null);
-  const badge = useRef<HTMLDivElement>(null);
+const ORDER: Rank[] = ['E', 'D', 'C', 'B', 'A', 'S'];
+const fmt = (n: number) => Math.round(n).toLocaleString('ru-RU');
+
+function rankLine(level: number): string {
+  const rank = hunterRank(level);
+  const next = ORDER[ORDER.indexOf(rank) + 1];
+  if (!next) return `Ранг ${rank} — высший`;
+  const left = RANK_FROM[next] - level;
+  return `Ранг ${rank}, до ранга ${next} ещё ${left} ${plural(left, ['уровень', 'уровня', 'уровней'])}`;
+}
+
+export function LevelUpScene({ variant, from, to, xp = 0, onDone }: { variant: 'level' | 'rank'; from: number | Rank; to: number | Rank; xp?: number; onDone: () => void }) {
+  const btn = useRef<HTMLButtonElement>(null);
   const done = useRef(false);
   const word = variant === 'level' ? 'LEVEL UP' : 'RANK UP';
   const finish = () => { if (!done.current) { done.current = true; onDone(); } };
 
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      await animate(root.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
-      void animate(ring.current, [{ transform: 'scale(0.2)', opacity: 0.9 }, { transform: 'scale(5)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', decorative: true });
-      const chars = Array.from(title.current?.querySelectorAll('.ch') ?? []);
-      chars.forEach((c, i) => void animate(c, [{ transform: 'scaleY(0.04) translateY(-6px)', opacity: 0 }, { transform: 'scaleY(1.25)', opacity: 1, offset: 0.6 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 420, delay: 60 * i }));
-      await wait(60 * chars.length + 300);
-      void animate(oldN.current, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 0 }], { duration: 420 });
-      await animate(newN.current, [{ transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(-100%)', opacity: 1 }], { duration: 420 });
-      if (badge.current) await animate(badge.current, [{ transform: 'scale(1.6) rotate(-8deg)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 520 });
-      await wait(1500);
-      if (!alive) return;
-      await animate(root.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 360 });
-      if (alive) finish();
-    })();
-    return () => { alive = false; };
+    btn.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const level = typeof to === 'number' ? to : 0;
+  const total = Math.max(xp, totalXpForLevel(level));
+  const toNext = Math.max(0, totalXpForLevel(level + 1) - total);
+
   return (
-    <div ref={root} className="scene scene-levelup" role="dialog" aria-label={`${word}: ${from} → ${to}`} onClick={finish}>
-      <div ref={ring} className="scene-ring" />
-      <div className="scene-center">
-        <span ref={title} className="scene-title" aria-hidden="false">
-          {Array.from(word).map((c, i) => <span key={i} className="ch">{c === ' ' ? ' ' : c}</span>)}
-        </span>
-        {variant === 'level' ? (
-          <div className="scene-num" aria-hidden="true">
-            <span ref={oldN}>Lv {from}</span>
-            <span ref={newN}>Lv {to}</span>
-          </div>
-        ) : (
-          <div>
-            <div ref={badge} className="scene-rank-wrap"><RankCrest rank={to as Rank} size={84} /></div>
-            <div className="scene-sub" style={{ color: 'var(--text)' }}>Ранг {from} → {to}</div>
-          </div>
-        )}
-        <div className="scene-sub">Нажми, чтобы продолжить</div>
+    <div className="scene scene-levelup" role="dialog" aria-modal="true" aria-label={`${word}: ${from} → ${to}`}>
+      <div className="lvl-glow" aria-hidden="true" />
+      <div className="lvl-head">
+        <span className="lvl-kicker">{word}</span>
+        <h2 className="lvl-title">{variant === 'level' ? `Уровень ${to}` : `Ранг ${to}`}</h2>
       </div>
+      {variant === 'level'
+        ? <LevelUpBadge level={level} />
+        : <div className="lvl-crest"><RankCrest rank={to as Rank} size={150} /></div>}
+      <p className="lvl-sub">{variant === 'level' ? rankLine(level) : `Ранг ${from} → ${to}`}</p>
+      {variant === 'level' && (
+        <div className="lvl-tiles">
+          <div className="glass lvl-tile"><span className="lvl-tile-k">Всего XP</span><span className="num lvl-tile-v">{fmt(total)}</span></div>
+          <div className="glass lvl-tile"><span className="lvl-tile-k">До уровня {level + 1}</span><span className="num lvl-tile-v">{fmt(toNext)} XP</span><span className="lvl-tile-s">осталось</span></div>
+        </div>
+      )}
+      <button ref={btn} type="button" className="lvl-go tap" onClick={finish}>Продолжить</button>
     </div>
   );
 }

@@ -25,6 +25,7 @@ export function App({ onSignOut }: { onSignOut?: () => void }) {
   const route = useRoute();
   const describe = useMemo<FxDescribe>(() => ({
     skillName: (id) => engine.getState()?.skills[id]?.name ?? 'Навык',
+    xp: () => engine.getState()?.profile.totals.xp ?? 0,
     penalty: (id) => {
       const p = engine.getState()?.penalties[id];
       if (!p) return null;

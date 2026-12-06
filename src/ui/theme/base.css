@@ -254,6 +254,50 @@ a { color: var(--accent-text); }
   box-shadow: 0 0 24px color-mix(in srgb, var(--rank-color, var(--accent)) 45%, transparent);
 }
 
+/* Level Up / Rank Up window: emblem with an orbit ribbon and two comets (mockup «Level Up»). */
+.scene-levelup { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; padding: 0 0 40px; background: rgba(4, 6, 11, 0.94); color: var(--text); }
+.lvl-glow { position: absolute; width: 620px; height: 620px; left: 50%; top: 80px; margin-left: -310px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(56, 189, 248, 0.45), rgba(37, 99, 235, 0.18) 40%, rgba(37, 99, 235, 0) 68%); }
+.lvl-head { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: clamp(40px, 11vh, 110px); }
+.lvl-kicker { font-size: var(--t-13); letter-spacing: 0.08em; color: var(--accent-text); }
+.lvl-title { margin: 0; font-size: var(--t-28); font-weight: 600; }
+.lvl-stage { position: relative; flex: none; width: 390px; height: 330px; margin-top: 28px; }
+.lvl-orbit { position: absolute; left: 0; top: 165px; width: 390px; height: 0; transform: rotate(-14deg); }
+.lvl-ribbon { position: absolute; left: 0; top: -60px; z-index: 1; overflow: visible; }
+.lvl-ribbon.is-front { z-index: 3; clip-path: inset(50% 0 0 0); }
+.lvl-rib { stroke-dasharray: 44 6 44 6; animation: lvl-dash 3.6s linear infinite; }
+.lvl-badge-pos { position: absolute; left: 86px; top: -140px; width: 230px; height: 230px; z-index: 2; transform: rotate(14deg); }
+.lvl-badge { position: relative; width: 230px; height: 230px; animation: lvl-pop 500ms var(--ease) both; }
+.lvl-seal { position: absolute; inset: 0; overflow: visible; }
+.lvl-sheen { animation: lvl-sheen 3.6s ease-in-out infinite; }
+.lvl-n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 14px; font-size: 112px; font-weight: 800; line-height: 1; letter-spacing: -0.06em; transform: skewX(-10deg); }
+.lvl-n.is-big { font-size: 80px; }
+.lvl-n.is-shadow { color: #0A0D16; -webkit-text-stroke: 12px #0A0D16; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
+.lvl-n.is-chrome { color: transparent; background: linear-gradient(172deg, #FFFFFF 4%, #E6ECFF 24%, #A9BBF6 40%, #D4DEFF 50%, #8199EC 66%, #C4D1FB 82%, #EEF2FF 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.75); }
+.lvl-unit { position: absolute; right: 30px; bottom: 86px; font-size: 19px; font-weight: 800; line-height: 1; transform: skewX(-10deg); color: #F4F7FF; }
+.lvl-unit.is-shadow { color: #0A0D16; -webkit-text-stroke: 6px #0A0D16; }
+.lvl-comet { position: absolute; left: 0; top: 0; width: 36px; height: 28px; offset-rotate: auto; }
+.lvl-comet svg { display: block; }
+.lvl-comet.is-1 { offset-distance: 44%; animation: lvl-m1 3.6s linear infinite, lvl-z1 3.6s step-end infinite; }
+.lvl-comet.is-2 { offset-distance: 94%; animation: lvl-m2 3.6s linear infinite, lvl-z2 3.6s step-end infinite; }
+@keyframes lvl-m1 { from { offset-distance: 44%; } to { offset-distance: 144%; } }
+@keyframes lvl-m2 { from { offset-distance: 94%; } to { offset-distance: 194%; } }
+@keyframes lvl-z1 { 0% { z-index: 4; } 6% { z-index: 1; } 56% { z-index: 4; } }
+@keyframes lvl-z2 { 0% { z-index: 1; } 6% { z-index: 4; } 56% { z-index: 1; } }
+@keyframes lvl-dash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes lvl-sheen { 0%, 35% { transform: translateX(-170px); } 75%, 100% { transform: translateX(170px); } }
+@keyframes lvl-pop { from { transform: scale(0.92); opacity: 0; } }
+.lvl-crest { position: relative; display: grid; place-items: center; height: 300px; margin-top: 28px; animation: lvl-pop 500ms var(--ease) both; }
+.lvl-sub { position: relative; margin: 8px 20px 0; text-align: center; font-size: var(--t-16); color: var(--text-2); }
+.lvl-tiles { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(350px, calc(100% - 40px)); margin-top: 24px; }
+.lvl-tile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--r-l); }
+.lvl-tile-k { font-size: var(--t-12); color: var(--text-2); }
+.lvl-tile-v { font-size: var(--t-20); color: var(--accent-text); }
+.lvl-tile-s { font-size: var(--t-12); color: var(--text-3); }
+.lvl-go { position: relative; flex: none; width: min(350px, calc(100% - 40px)); height: 56px; margin-top: auto; border: 0; border-radius: 28px; font: 600 var(--t-16) / 1 var(--font-body); color: #04060B; background: linear-gradient(90deg, #38BDF8, #60A5FA); box-shadow: 0 10px 30px rgba(56, 189, 248, 0.35); cursor: pointer; }
+.lvl-tiles, .lvl-sub:last-of-type { margin-bottom: 24px; }
+@media (prefers-reduced-motion: reduce) { .lvl-comet, .lvl-rib, .lvl-sheen, .lvl-badge, .lvl-crest { animation: none; } }
+html.lite :is(.lvl-comet, .lvl-rib, .lvl-sheen) { animation: none; }
+
 .scene-penalty { background: rgba(20, 4, 8, 0.86); }
 .scene-penalty .scene-tint { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(251, 113, 133, 0.22), rgba(251, 113, 133, 0.03) 70%); opacity: 0; }
 .penalty-card { width: min(440px, calc(100vw - 32px)); }

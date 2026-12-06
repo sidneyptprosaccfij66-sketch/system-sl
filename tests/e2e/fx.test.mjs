@@ -20,9 +20,30 @@ test('completing a task shows QUEST COMPLETED window that closes by itself', () 
   await win.waitFor({ state: 'detached', timeout: 12000 });
 }));
 
-test('level up plays the LEVEL UP scene', () => withProto({}, async ({ page }) => {
+test('level up opens the LEVEL UP window; «Продолжить» closes it', () => withProto({}, async ({ page }) => {
   await page.getByRole('button', { name: 'Level up' }).click();
-  await page.locator('.scene-levelup', { hasText: 'LEVEL UP' }).waitFor({ timeout: 3000 });
+  const win = page.getByRole('dialog', { name: /LEVEL UP/ });
+  await win.getByText('LEVEL UP', { exact: true }).waitFor({ timeout: 3000 });
+  await win.getByRole('heading', { name: /^Уровень \d+$/ }).waitFor();
+  await win.getByText(/^Ранг [EDCBAS]/).waitFor();
+  await win.getByText('Всего XP').waitFor();
+  await win.getByText(/^До уровня \d+$/).waitFor();
+  const badge = win.locator('.lvl-badge');
+  assert.equal(await badge.evaluate((el) => el.offsetWidth), 230); // layout size; the pop-in scales it .92 → 1
+  await page.waitForTimeout(3500); // the window waits for the player, it does not close by itself
+  const go = win.getByRole('button', { name: 'Продолжить' });
+  const b = await go.boundingBox();
+  assert.ok(b.height >= 44);
+  await go.click();
+  await win.waitFor({ state: 'detached', timeout: 3000 });
+}));
+
+test('rank up uses the same window with the new crest in the centre', () => withProto({}, async ({ page }) => {
+  await page.getByRole('button', { name: 'Rank up' }).click();
+  const win = page.getByRole('dialog', { name: /RANK UP/ });
+  await win.getByRole('img', { name: /^Ранг [EDCBAS]$/ }).waitFor({ timeout: 3000 });
+  await win.getByRole('button', { name: 'Продолжить' }).click();
+  await win.waitFor({ state: 'detached', timeout: 3000 });
 }));
 
 test('penalty plays the PENALTY scene', () => withProto({}, async ({ page }) => {
@@ -34,7 +55,7 @@ test('reduced motion still shows the same messages', () => withProto({ reducedMo
   await page.getByRole('button', { name: 'Выполнить задание' }).click();
   await page.locator('[role=status]', { hasText: 'QUEST COMPLETED' }).waitFor({ timeout: 3000 });
   await page.getByRole('button', { name: 'Level up' }).click();
-  await page.locator('.scene-levelup', { hasText: 'LEVEL UP' }).waitFor({ timeout: 6000 });
+  await page.getByRole('dialog', { name: /LEVEL UP/ }).waitFor({ timeout: 6000 });
 }));
 
 test('prototype has no horizontal scroll on phone width', () => withProto({}, async ({ page }) => {

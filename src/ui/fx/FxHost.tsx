@@ -11,6 +11,8 @@ import { buzz } from './haptics';
 export interface FxDescribe {
   skillName(id: string): string;
   penalty(id: string): PenaltyView | null;
+  /** Player's total XP, for the Level Up window. */
+  xp?(): number;
 }
 
 export function describeWindow(e: GameEvent, d: FxDescribe): Omit<SystemWindowProps, 'onDone'> | null {
@@ -39,7 +41,7 @@ export function FxHost({ queue, describe }: { queue: EventQueue; describe: FxDes
   }, [head?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!head || !ev) return null;
   const next = () => queue.next();
-  if (ev.type === 'LEVEL_UP') return <LevelUpScene key={head.id} variant="level" from={ev.from} to={ev.to} onDone={next} />;
+  if (ev.type === 'LEVEL_UP') return <LevelUpScene key={head.id} variant="level" from={ev.from} to={ev.to} xp={describe.xp?.() ?? 0} onDone={next} />;
   if (ev.type === 'RANK_UP') return <LevelUpScene key={head.id} variant="rank" from={ev.from} to={ev.to} onDone={next} />;
   if (ev.type === 'PENALTY') {
     const view = describe.penalty(ev.penaltyId);

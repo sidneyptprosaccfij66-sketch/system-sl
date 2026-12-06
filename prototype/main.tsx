@@ -43,7 +43,9 @@ const HABITS = [
 ];
 
 const queue = createEventQueue();
+let protoXp = 0;
 const describe: FxDescribe = {
+  xp: () => protoXp,
   skillName: () => 'Стойка на руках',
   penalty: () => ({
     severityLabel: 'Средний штраф',
@@ -56,6 +58,7 @@ const describe: FxDescribe = {
 function App() {
   const [sound, setSound] = useState(isSoundEnabled());
   const [xp, setXp] = useState(totalXp(12) + 320);
+  protoXp = xp;
   const [stats, setStats] = useState<Record<StatCode, number>>({ STR: 26, VIT: 12, INT: 41, MST: 6, DIS: 20, CHA: 4 });
   const [tasks, setTasks] = useState(TASKS);
   const [habits, setHabits] = useState<string[]>(['h1', 'h2']);
