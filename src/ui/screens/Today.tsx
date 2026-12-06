@@ -24,8 +24,8 @@ export function TodayScreen() {
   const habits = activeHabits(s);
   const rec = s.days[today];
   const doneHabits = rec?.habitsDone ?? [];
-  const plain = habits.filter((h) => !h.target);
-  const counted = habits.filter((h) => h.target);
+  const plain = habits.filter((h) => (h.target ?? 1) <= 1);
+  const counted = habits.filter((h) => (h.target ?? 1) > 1);
   const doneCount = habits.filter((h) => doneHabits.includes(h.id)).length;
   const todays = Object.values(s.tasks).filter((t) => t.dueDay === today && (t.status === 'open' || t.status === 'done'));
   const untimed = todays.filter((t) => !t.dueTime).sort((a, b) => a.createdAt - b.createdAt);

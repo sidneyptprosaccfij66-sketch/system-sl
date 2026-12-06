@@ -10,6 +10,15 @@ import { Field, StatPicker, Switch } from '../components/controls';
 import { CalendarSection } from '../components/CalendarSection';
 import { isLite, setLite } from '../fx/lite';
 
+/** How many times a day a habit counts: 1 is a plain tick, more makes a counter (like water). */
+function TimesSelect({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <select className="select times-select" aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {Array.from({ length: 20 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+    </select>
+  );
+}
+
 export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
   const demo = !onSignOut;
   const s = useGame();
@@ -17,6 +26,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
   const st = s.profile.settings;
   const [habit, setHabit] = useState('');
   const [habitStat, setHabitStat] = useState<StatCode | null>(null);
+  const [habitTimes, setHabitTimes] = useState(1);
   const [restriction, setRestriction] = useState('');
   const [name, setName] = useState(s.profile.name);
   const [lite, setLiteState] = useState(isLite);
@@ -41,16 +51,18 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
           <p className="quest-sub">Привычки на каждый день. Закрыл все — +3 DIS, 7 дней подряд — +5.</p>
           {habits.map((h) => (
             <div key={h.id} className="switch-row">
-              <span>{h.title}<span className="row-sub">+{h.points} {h.stat}</span></span>
+              <span>{h.title}<span className="row-sub">+{h.points} {h.stat}{(h.target ?? 1) > 1 ? ` · ${h.target} раз за день` : ''}</span></span>
+              <TimesSelect label={`Раз за день: ${h.title}`} value={h.target ?? 1} onChange={(n) => void engine.run((g, c) => updateHabit(g, c, h.id, { target: n }))} />
               <Switch checked={h.active} label={`Привычка: ${h.title}`} onChange={(v) => void engine.run((g, c) => updateHabit(g, c, h.id, { active: v }))} />
               <button className="icon-btn" aria-label={`Удалить: ${h.title}`} onClick={() => void engine.run((g, c) => deleteHabit(g, c, h.id))}>✕</button>
             </div>
           ))}
           <form className="qa" style={{ marginTop: 14 }} onSubmit={async (e) => {
             e.preventDefault();
-            if (await engine.run((g, c) => createHabit(g, c, { title: habit, stat: shownStat }))) { setHabit(''); setHabitStat(null); }
+            if (await engine.run((g, c) => createHabit(g, c, { title: habit, stat: shownStat, target: habitTimes }))) { setHabit(''); setHabitStat(null); setHabitTimes(1); }
           }}>
             <input className="input" aria-label="Новая привычка" placeholder="Новая привычка" value={habit} onChange={(e) => setHabit(e.target.value)} />
+            <div className="hint times-field"><span aria-hidden="true">Раз за день</span><TimesSelect label="Раз за день" value={habitTimes} onChange={setHabitTimes} /><span>1 — галочка, больше — счётчик, как у воды</span></div>
             <div className="qa-row is-between">
               <StatPicker value={shownStat} onChange={setHabitStat} />
               <button className="btn" type="submit">Добавить привычку</button>

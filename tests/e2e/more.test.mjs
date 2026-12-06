@@ -26,7 +26,21 @@ test('a habit added in settings appears in the daily quest', () => withApp('', a
   await today.getByRole('checkbox', { name: 'Планка 2 минуты' }).waitFor();
 }));
 
-test('restriction switches persist after reload', () => withApp('', async ({ page }) => {
+test('a habit can count several times a day: new with a count, and an existing one switched to a counter', () => withApp('', async ({ page }) => {
+  const more = await openMore(page);
+  await more.getByRole('link', { name: /Настройки/ }).click();
+  await page.getByLabel('Новая привычка').fill('Вода дома');
+  await page.getByLabel('Раз за день', { exact: true }).selectOption('4');
+  await page.getByRole('button', { name: 'Добавить привычку' }).click();
+  await page.getByLabel('Раз за день: 20 страниц книги').selectOption('3');
+  await page.getByRole('link', { name: 'Назад' }).click();
+  const today = await nav(page, 'Сегодня');
+  await today.getByRole('button', { name: 'Добавить стакан, выпито 0 из 4' }).waitFor();
+  await today.getByRole('button', { name: 'Добавить стакан, выпито 0 из 3' }).waitFor();
+  assert.equal(await today.getByRole('checkbox', { name: '20 страниц книги' }).count(), 0);
+}));
+
+test('restriction switches persist after reload',() => withApp('', async ({ page }) => {
   const more = await openMore(page);
   await more.getByRole('link', { name: /Настройки/ }).click();
   const sw = page.getByRole('switch', { name: 'Без YouTube' });

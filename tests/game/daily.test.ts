@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toggleHabit, streakLength, dailyQuestStreak, stepHabitCount } from '../../src/game/daily';
-import { createHabit } from '../../src/game/actions';
+import { createHabit, updateHabit } from '../../src/game/actions';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { addDays } from '../../src/game/time';
 import { makeCtx, makeState, T0 } from './fixtures';
@@ -122,6 +122,22 @@ function withWater() {
   s = run(s, o);
   return { s, ctx, id: o.changes.put.habits![0].id };
 }
+
+test('updateHabit turns a plain habit into a counter and back; the count stays within 1…20', () => {
+  const ctx = makeCtx();
+  let s = makeState();
+  const o = createHabit(s, ctx, { title: 'Вода', stat: 'VIT' });
+  s = run(s, o);
+  const id = o.changes.put.habits![0].id;
+  s = run(s, updateHabit(s, ctx, id, { target: 6 }));
+  assert.equal(s.habits[id].target, 6);
+  s = run(s, updateHabit(s, ctx, id, { target: 99 }));
+  assert.equal(s.habits[id].target, 20);
+  s = run(s, updateHabit(s, ctx, id, { target: 2.6 }));
+  assert.equal(s.habits[id].target, 3);
+  s = run(s, updateHabit(s, ctx, id, { target: 0 }));
+  assert.equal(s.habits[id].target, 1); // 1 = a plain tick
+});
 
 test('stepHabitCount: the 6th glass closes the habit and awards its points once', () => {
   let { s, ctx, id } = withWater();

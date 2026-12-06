@@ -166,6 +166,8 @@ export function updateHabit(s: GameState, _ctx: Ctx, id: string, patch: Partial<
   if (!h) throw new NotFoundError('Привычка');
   const next = { ...h, ...patch };
   if (patch.points !== undefined) next.points = clampPoints(patch.points);
+  // 1 = a plain tick (kept as a number: an absent field would not overwrite the stored one)
+  if (patch.target !== undefined) next.target = Math.max(1, Math.min(20, Math.round(patch.target)));
   return putHabits([next]);
 }
 
