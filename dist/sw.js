@@ -1,5 +1,5 @@
 // Service worker: app shell cache. Version is injected at build time.
-const CACHE = 'system-mxbihl5v';
+const CACHE = 'system-mxbij5et';
 self.addEventListener('install', (e) => {
   const shell = ['./', './index.html', './app.js', './app.css', './manifest.webmanifest'];
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(shell.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
