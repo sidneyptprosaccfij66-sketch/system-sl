@@ -1,4 +1,4 @@
-// Full-screen PENALTY scene: red flash, shake, glitch title, stripes (spec §10.3).
+// Full-screen PENALTY window: red tint, glass card in the centre with a short shake.
 import { useEffect, useRef } from 'react';
 import { animate } from './motion';
 
@@ -24,9 +24,8 @@ export function PenaltyScene({ view, onDone }: { view: PenaltyView; onDone: () =
       <div ref={tint} className="scene-tint" />
       <div ref={card} className="penalty-card panel is-danger glow-danger">
         <div className="panel-body">
-          <div className="penalty-stripes" />
-          <div className="penalty-inner">
-            <div className="sys glitch" data-text="PENALTY">PENALTY</div>
+          <div>
+            <div className="sys penalty-title">PENALTY</div>
             <p className="muted" style={{ margin: '8px 0 0' }}>{view.severityLabel}</p>
             <ul className="penalty-list">
               {view.reasons.map((r, i) => <li key={i}>{r}</li>)}

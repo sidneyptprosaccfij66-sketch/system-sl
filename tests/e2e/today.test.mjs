@@ -61,10 +61,12 @@ test('a long quest title takes at most two lines and the checkbox keeps its 44 p
   const m = await row.evaluate((el) => {
     const t = el.querySelector('.qr-title');
     const cs = getComputedStyle(t);
-    return { h: t.clientHeight, lh: parseFloat(cs.lineHeight), check: el.querySelector('[role=checkbox]').getBoundingClientRect().width };
+    const box = el.querySelector('[role=checkbox]').getBoundingClientRect();
+    return { h: t.clientHeight, lh: parseFloat(cs.lineHeight), check: box.width, boxLeft: box.left, titleRight: t.getBoundingClientRect().right };
   });
   assert.ok(m.h <= 2 * m.lh + 1, `title ${m.h}px vs line ${m.lh}px`);
   assert.equal(Math.round(m.check), 44);
+  assert.ok(m.boxLeft >= m.titleRight, 'the checkbox sits to the right of the title');
 }));
 
 test('the XP-for-today counter is announced politely', () => withApp('', async ({ page }) => {

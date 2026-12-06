@@ -15,7 +15,7 @@ export function QuestRow({ task, now, onToggle, onOpen }: { task: Task; now: boo
       {now && <div className="now-line" aria-hidden="true"><span /></div>}
       <span className="quest-time num">{task.dueTime}</span>
       <span className="quest-bar" aria-hidden="true" />
-      <div className="glass quest-card">
+      <div className="glass plan-card">
         <div className="quest-body">
           {onOpen
             ? <button type="button" className="quest-open" aria-label={`Открыть: ${task.title}`} onClick={onOpen}><span className="qr-title">{task.title}</span></button>

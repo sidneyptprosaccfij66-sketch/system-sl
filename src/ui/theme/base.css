@@ -18,11 +18,9 @@ button { cursor: pointer; }
 a { color: var(--accent-text); }
 
 /* ---------- Type ---------- */
-.h-screen { font-weight: 600; font-size: var(--t-28); line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
 .h-section { font-weight: 600; font-size: var(--t-18); line-height: 1.25; margin: 0; }
 .sys { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .muted { color: var(--text-2); }
-.glow-text { }
 
 /* ---------- Cards ---------- */
 .panel {
@@ -47,27 +45,12 @@ a { color: var(--accent-text); }
   color: var(--text);
 }
 
-/* ---------- Rank chip (small letter on lists) ---------- */
-.rank-chip {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 7px;
-  font-family: var(--font-num);
-  font-weight: 600;
-  font-size: var(--t-12);
-  color: var(--rank-color, var(--rank-E));
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
-}
-.rank-chip[data-rank='E'], .gate[data-rank='E'], .scene-rank[data-rank='E'] { --rank-color: var(--rank-E); }
-.rank-chip[data-rank='D'], .gate[data-rank='D'], .scene-rank[data-rank='D'] { --rank-color: var(--rank-D); }
-.rank-chip[data-rank='C'], .gate[data-rank='C'], .scene-rank[data-rank='C'] { --rank-color: var(--rank-C); }
-.rank-chip[data-rank='B'], .gate[data-rank='B'], .scene-rank[data-rank='B'] { --rank-color: var(--rank-B); }
-.rank-chip[data-rank='A'], .gate[data-rank='A'], .scene-rank[data-rank='A'] { --rank-color: var(--rank-A); }
-.rank-chip[data-rank='S'], .gate[data-rank='S'], .scene-rank[data-rank='S'] { --rank-color: var(--rank-S); }
+.gate[data-rank='E'] { --rank-color: var(--rank-E); }
+.gate[data-rank='D'] { --rank-color: var(--rank-D); }
+.gate[data-rank='C'] { --rank-color: var(--rank-C); }
+.gate[data-rank='B'] { --rank-color: var(--rank-B); }
+.gate[data-rank='A'] { --rank-color: var(--rank-A); }
+.gate[data-rank='S'] { --rank-color: var(--rank-S); }
 .stat-code { font-weight: 600; letter-spacing: 0.04em; color: var(--text-2); }
 
 /* Task difficulty: a small rounded square with the letter in the rank colour. */
@@ -84,7 +67,6 @@ a { color: var(--accent-text); }
   background: color-mix(in srgb, currentColor 14%, transparent);
   border: 1.5px solid color-mix(in srgb, currentColor 55%, transparent);
 }
-.gate.is-hero { --size: 56px; }
 .gate > :not(.gate-letter) { display: none; }
 .gate-letter { font-family: var(--font-num); font-weight: 600; font-size: calc(var(--size) * 0.46); line-height: 1; }
 
@@ -167,19 +149,18 @@ a { color: var(--accent-text); }
 .row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row.is-done .row-title { color: var(--text-2); text-decoration: line-through; }
 
-/* ---------- System window (QUEST COMPLETED …): glass card at the top centre ---------- */
-.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+/* ---------- System window (QUEST COMPLETED …): glass card in the centre of the screen ---------- */
 .fx-windows {
   position: fixed;
   left: 50%;
-  top: max(16px, env(safe-area-inset-top));
+  top: 50%;
   width: min(420px, calc(100vw - 32px));
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: 60;
   pointer-events: none;
 }
-.syswin { pointer-events: none; background: linear-gradient(160deg, rgba(30, 38, 58, 0.92), rgba(12, 16, 28, 0.94)); }
-.syswin .panel-body { padding: 14px 18px 16px; text-align: center; }
+.syswin { pointer-events: none; border-radius: var(--r-xl); background: var(--glass-fill), rgba(12, 16, 28, 0.72); box-shadow: var(--glass-shadow); }
+.syswin .panel-body { padding: 18px 20px 20px; text-align: center; }
 .syswin-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .syswin-mark {
   display: grid;
@@ -195,8 +176,8 @@ a { color: var(--accent-text); }
 .syswin-title { font-size: var(--t-13); font-weight: 600; letter-spacing: 0.08em; color: var(--text); }
 .syswin-lines { margin: 10px 0 0; padding: 0; list-style: none; font-size: var(--t-15); }
 .syswin-lines li { min-height: 1.45em; }
-.syswin-reward { font-family: var(--font-num); font-size: var(--t-14); color: var(--accent-text); }
-.syswin.is-danger { background: linear-gradient(160deg, rgba(58, 20, 30, 0.94), rgba(28, 10, 16, 0.95)); border-color: var(--danger-line); }
+.syswin-reward { white-space: pre-wrap; font-family: var(--font-num); font-size: var(--t-14); color: var(--accent-text); }
+.syswin.is-danger { background: var(--glass-fill), rgba(58, 20, 30, 0.78); border-color: var(--danger-line); }
 .syswin.is-danger .syswin-mark { background: var(--danger-soft); color: var(--danger); }
 .syswin.is-danger .syswin-reward { color: var(--danger-text); }
 .syswin-scan { display: none; }
@@ -229,29 +210,6 @@ a { color: var(--accent-text); }
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   overflow: hidden;
-}
-.scene-ring { display: none; }
-.scene-center { position: relative; text-align: center; }
-.scene-title { display: block; font-weight: 600; font-size: var(--t-20); letter-spacing: 0.08em; line-height: 1.2; color: var(--text); }
-.scene-title .ch { display: inline-block; }
-.scene-num { position: relative; display: inline-block; height: 1.15em; overflow: hidden; margin-top: 12px; font-family: var(--font-num); font-size: var(--t-56); font-weight: 600; color: var(--text); }
-.scene-num span { display: block; }
-.scene-rank-wrap { display: inline-grid; margin-top: 24px; }
-.scene-sub { margin-top: 10px; color: var(--text-2); font-size: var(--t-14); }
-.scene-rank {
-  display: inline-grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  margin-top: 20px;
-  border-radius: 24px;
-  font-family: var(--font-num);
-  font-weight: 600;
-  font-size: 40px;
-  color: #fff;
-  background: radial-gradient(circle at 50% 28%, #1C2436, #070A12 72%);
-  border: 2.5px solid var(--rank-color, var(--accent));
-  box-shadow: 0 0 24px color-mix(in srgb, var(--rank-color, var(--accent)) 45%, transparent);
 }
 
 /* Level Up / Rank Up window: emblem with an orbit ribbon and two comets (mockup «Level Up»). */
@@ -301,10 +259,9 @@ html.lite :is(.lvl-comet, .lvl-rib, .lvl-sheen) { animation: none; }
 .scene-penalty { background: rgba(20, 4, 8, 0.86); }
 .scene-penalty .scene-tint { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(251, 113, 133, 0.22), rgba(251, 113, 133, 0.03) 70%); opacity: 0; }
 .penalty-card { width: min(440px, calc(100vw - 32px)); }
-.penalty-card .panel-body { padding: 0 0 18px; text-align: left; }
-.penalty-stripes { height: 6px; border-radius: var(--r-l) var(--r-l) 0 0; background: linear-gradient(90deg, rgba(251, 113, 133, 0.9), rgba(251, 113, 133, 0.3)); }
-.penalty-inner { padding: 16px 18px 0; }
-.glitch { position: relative; display: inline-block; color: var(--text); font-size: var(--t-28); font-weight: 600; letter-spacing: 0.08em; }
+.penalty-card { border-radius: var(--r-xl); background: var(--glass-fill), rgba(58, 20, 30, 0.72); }
+.penalty-card .panel-body { padding: 20px; text-align: left; }
+.penalty-title { display: block; color: var(--text); font-size: var(--t-28); font-weight: 600; letter-spacing: 0.08em; }
 .penalty-list { margin: 12px 0 0; padding: 0; list-style: none; }
 .penalty-list li { padding: 6px 0; border-bottom: 1px solid var(--danger-line); }
 .penalty-restriction { font-size: var(--t-18); font-weight: 600; color: var(--text); }
@@ -322,7 +279,7 @@ html.lite :is(.lvl-comet, .lvl-rib, .lvl-sheen) { animation: none; }
 .quest-row { position: relative; display: flex; align-items: stretch; gap: 12px; }
 .quest-time { flex: none; width: 38px; padding-top: 14px; font-size: var(--t-12); color: var(--text-3); text-align: right; }
 .quest-bar { flex: none; width: 8px; margin: 4px 0; border-radius: 8px; background: var(--stat, var(--accent)); transition: opacity 240ms; }
-.quest-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; transition: opacity 240ms; }
+.plan-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 18px; transition: opacity 240ms; }
 .quest-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .qr-title {
   display: -webkit-box;
@@ -348,7 +305,7 @@ html.lite :is(.lvl-comet, .lvl-rib, .lvl-sheen) { animation: none; }
 .quest-check[aria-checked='true'] .quest-box { background: var(--stat, var(--accent)); }
 .quest-gain { position: absolute; right: 0; top: -22px; font-size: var(--t-12); white-space: nowrap; color: var(--stat); opacity: 0; animation: gain-up 900ms var(--ease-enter) forwards; pointer-events: none; }
 @keyframes gain-up { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
-.quest-row.is-done .quest-card { opacity: 0.62; }
+.quest-row.is-done .plan-card { opacity: 0.62; }
 .quest-row.is-done .quest-bar { opacity: 0.5; }
 .quest-row.is-done .qr-title { text-decoration: line-through; }
 .now-line { position: absolute; left: 50px; right: 0; top: -5px; height: 1.5px; background: var(--accent); box-shadow: 0 0 8px var(--accent); z-index: 2; pointer-events: none; }
