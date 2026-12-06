@@ -10,7 +10,9 @@ import { DayReport } from '../components/DayReport';
 import { WeekBars } from '../components/WeekBars';
 import { MonthHeatmap } from '../components/MonthHeatmap';
 import { YearGrid } from '../components/YearGrid';
+import { PhotoStrip } from '../components/PhotoStrip';
 import { periodRange, shiftPeriod } from '../components/reportPeriods';
+import { prefersReducedMotion } from '../fx/motion';
 import { MONTH_NAMES, dayMonth, dayMonthShort, decimal1, plural } from '../components/format';
 
 /** The latest readable report up to today, else today. */
@@ -41,7 +43,11 @@ export function ReportsScreen() {
   const statsRange = period === 'day' ? periodRange('week', anchor) : range;
   const st = reportStats(s, statsRange.from, statsRange.to);
   const empty = !Object.values(s.reports).some(isReadable);
-  const open = (p: Period, day?: DayKey) => { setPeriod(p); if (day) setPicked(day); };
+  const open = (p: Period, day?: DayKey, photos?: boolean) => {
+    setPeriod(p);
+    if (day) setPicked(day);
+    if (photos) requestAnimationFrame(() => document.getElementById('rp-photos')?.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }));
+  };
 
   return (
     <section className="screen is-reports" data-section="reports" id="reports" aria-label="Отчёты">
@@ -53,11 +59,12 @@ export function ReportsScreen() {
         <span className="rp-nav-label" aria-live="polite">{periodLabel(period, anchor)}</span>
         <button type="button" className="rp-arrow" aria-label="Следующий период" disabled={nextFrom > today} onClick={() => setPicked(shiftPeriod(period, anchor, 1))}>›</button>
       </div>
-      <FolderGrid s={s} anchor={anchor} period={period} onOpen={(p) => open(p)} />
+      <FolderGrid s={s} anchor={anchor} period={period} onOpen={(p, photos) => open(p, undefined, photos)} />
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(period)} className="glass rp-panel" key={`${period}:${range.from}`}>
-        {period === 'day' && <DayReport s={s} day={anchor} />}
-        {period === 'week' && <WeekBars s={s} from={range.from} />}
+        {period === 'day' && <DayReport s={s} day={anchor} today={today} />}
+        {period === 'week' && <><WeekBars s={s} from={range.from} /><PhotoStrip id="rp-photos" s={s} from={range.from} to={range.to} title="Фото недели" addDay={range.from > today ? undefined : range.to < today ? range.to : today} /></>}
         {period === 'month' && <MonthHeatmap s={s} month={range.from} today={today} onPick={(d) => open('day', d)} />}
+        {period === 'month' && Object.values(s.photos).some((p) => p.day >= range.from && p.day <= range.to) && <PhotoStrip s={s} from={range.from} to={range.to} title="Фото месяца" />}
         {period === 'year' && <YearGrid s={s} year={Number(anchor.slice(0, 4))} onPick={(m) => open('month', m)} />}
       </div>
       <div className="rp-cards">

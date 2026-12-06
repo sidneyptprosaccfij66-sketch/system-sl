@@ -128,6 +128,26 @@ export function setChecklist(s: GameState, _ctx: Ctx, taskId: string, checklist:
   return put([{ ...getTask(s, taskId), checklist }]);
 }
 
+/* ---------- Photos of «Отчёты» (bridge spec §7): stored as JPEG data URLs in Firestore ---------- */
+
+/** Firestore keeps at most 1 MiB per document; a resized photo is ~400 000 characters. */
+export const PHOTO_MAX_CHARS = 1_000_000;
+
+export function addPhoto(_s: GameState, ctx: Ctx, day: DayKey, data: string): Outcome {
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) throw new GameError('PHOTO_BAD', 'Это не похоже на фото');
+  if (data.length > PHOTO_MAX_CHARS) throw new GameError('PHOTO_TOO_BIG', 'Фото слишком большое, выбери другое');
+  const c = emptyChanges();
+  c.put.photos = [{ id: ctx.newId(), day, data, createdAt: ctx.now }];
+  return { changes: c, events: [] };
+}
+
+export function removePhoto(s: GameState, _ctx: Ctx, id: string): Outcome {
+  if (!s.photos[id]) throw new NotFoundError('Фото');
+  const c = emptyChanges();
+  c.remove.photos = [id];
+  return { changes: c, events: [] };
+}
+
 /* ---------- Habits (daily quest composition) ---------- */
 
 const putHabits = (h: Habit[]): Outcome => { const c = emptyChanges(); c.put.habits = h; return { changes: c, events: [] }; };

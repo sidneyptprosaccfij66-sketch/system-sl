@@ -86,3 +86,27 @@ test('reports: an unreadable record shows «Не удалось прочитат
   await panel.getByText('Не удалось прочитать').first().waitFor();
   await panel.getByText('"date": "2026-12-0').waitFor();
 }));
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+test('reports: a photo added in the week folder shows as a thumbnail and can be deleted', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  await sec.getByRole('button', { name: /^Фото/ }).click();
+  assert.equal(await selectedTab(sec), 'Неделя');
+  const strip = sec.getByRole('region', { name: 'Фото недели' });
+  await strip.getByText('Фото пока нет').waitFor();
+  await strip.locator('input[type=file]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: PNG });
+  const thumb = strip.getByRole('img', { name: /Фото, 6 декабря/ });
+  await thumb.waitFor();
+  assert.match(await thumb.getAttribute('src'), /^data:image\/jpeg;base64,/);
+  await sec.getByRole('button', { name: /^Фото/ }).getByText('1 фото').waitFor();
+
+  await sec.getByRole('tab', { name: 'День' }).click(); // the photo belongs to today: it shows on the day too
+  await sec.getByRole('button', { name: 'Следующий период' }).click();
+  await sec.getByRole('region', { name: 'Фото дня' }).getByRole('img').waitFor();
+
+  await sec.getByRole('tab', { name: 'Неделя' }).click();
+  await strip.getByRole('button', { name: /Удалить фото/ }).click();
+  await strip.getByText('Фото пока нет').waitFor();
+  assert.equal(await strip.getByRole('img').count(), 0);
+}));

@@ -426,4 +426,13 @@
 .rp-card-v { font-size: var(--t-28); color: var(--accent-text); line-height: 1.1; }
 .rp-card-s { font-size: var(--t-12); color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .rp-fill, .rp-bar-fill, .rp-cell, .rp-month { animation: none; } .rp-tabs-ind { transition: none; } }
-html.lite :is(.rp-fill, .rp-bar-fill, .rp-cell, .rp-month) { animation: none; }
+html.lite :is(.rp-fill, .rp-bar-fill, .rp-cell, .rp-month) { animation: none; }.rp-photos { display: grid; gap: 10px; }
+.rp-photo-add { position: relative; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+.rp-photo-add:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.rp-photo-add.is-busy { opacity: 0.7; cursor: progress; }
+.rp-photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rp-photo { position: relative; aspect-ratio: 1; border-radius: var(--r-s); overflow: hidden; background: var(--inner); }
+.rp-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rp-photo-del { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 6px; display: grid; place-items: start end; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.rp-photo-del > span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(4, 6, 11, 0.6); }
+.rp-photo-del { isolation: isolate; }

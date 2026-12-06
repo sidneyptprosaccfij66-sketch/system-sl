@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createTask, completeTask, uncompleteTask, updateTask, rescheduleTask, deleteTask, toggleChecklistItem, RescheduleLockedError } from '../../src/game/actions';
+import { createTask, completeTask, uncompleteTask, updateTask, rescheduleTask, deleteTask, toggleChecklistItem, RescheduleLockedError, addPhoto, removePhoto, PHOTO_MAX_CHARS } from '../../src/game/actions';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { makeCtx, makeState, T0 } from './fixtures';
 
@@ -90,4 +90,22 @@ test('completing a failed task still awards points', () => {
   s = run(s, completeTask(s, ctx, id));
   assert.equal(s.tasks[id].status, 'done');
   assert.equal(s.profile.totals.stats.DIS, 2);
+});
+
+test('addPhoto stores a photo of the day; removePhoto deletes it', () => {
+  const s = makeState(); const ctx = makeCtx();
+  const o = addPhoto(s, ctx, '2026-11-02', 'data:image/jpeg;base64,AAAA');
+  const p = o.changes.put.photos![0];
+  assert.deepEqual([p.day, p.data, p.createdAt], ['2026-11-02', 'data:image/jpeg;base64,AAAA', T0]);
+  const s1 = run(s, o);
+  assert.ok(s1.photos[p.id]);
+  assert.deepEqual(run(s1, removePhoto(s1, ctx, p.id)).photos, {});
+});
+
+test('a photo longer than 1 000 000 characters or not an image is rejected', () => {
+  const s = makeState(); const ctx = makeCtx();
+  assert.equal(PHOTO_MAX_CHARS, 1_000_000);
+  assert.throws(() => addPhoto(s, ctx, '2026-11-02', 'data:image/jpeg;base64,' + 'A'.repeat(PHOTO_MAX_CHARS)), (e: { code?: string }) => e.code === 'PHOTO_TOO_BIG');
+  assert.throws(() => addPhoto(s, ctx, '2026-11-02', 'hello'), (e: { code?: string }) => e.code === 'PHOTO_BAD');
+  assert.throws(() => removePhoto(s, ctx, 'nope'), (e: { code?: string }) => e.code === 'NOT_FOUND');
 });

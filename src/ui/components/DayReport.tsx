@@ -2,6 +2,7 @@
 import type { GameState } from '../../game/state';
 import type { DayKey, Report, Task } from '../../game/types';
 import { dayMonth } from './format';
+import { PhotoStrip } from './PhotoStrip';
 
 const SCORE_ROWS: { label: string; of(r: Report): unknown }[] = [
   { label: 'Сон', of: (r) => r.sleep?.score },
@@ -15,7 +16,16 @@ const SCORE_ROWS: { label: string; of(r: Report): unknown }[] = [
 const isScore = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const clamp10 = (v: number) => Math.max(0, Math.min(10, v));
 
-export function DayReport({ s, day }: { s: GameState; day: DayKey }) {
+export function DayReport({ s, day, today }: { s: GameState; day: DayKey; today: DayKey }) {
+  return (
+    <>
+      <DayBody s={s} day={day} />
+      <PhotoStrip s={s} from={day} to={day} title="Фото дня" addDay={day <= today ? day : undefined} />
+    </>
+  );
+}
+
+function DayBody({ s, day }: { s: GameState; day: DayKey }) {
   const r = s.reports[day];
   const quests = Object.values(s.tasks).filter((t) => t.dueDay === day && t.status !== 'archived')
     .sort((a, b) => (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99') || a.createdAt - b.createdAt);
