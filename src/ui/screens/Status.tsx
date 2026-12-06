@@ -23,11 +23,7 @@ export function StatusScreen() {
   return (
     <section className="screen" data-section="status" id="status" aria-label="Статус">
       <PenaltyBanner />
-      <section className="frame status-frame">
-        <span className="frame-side is-left" />
-        <span className="frame-side is-right" />
-        <span className="frame-glint is-top" aria-hidden="true" />
-        <span className="frame-glint is-bottom" aria-hidden="true" />
+      <section className="status-frame">
         <div className="panel status">
           <div className="panel-body">
             <h1 className="holo-title status-title">Status</h1>

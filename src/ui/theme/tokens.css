@@ -1,78 +1,71 @@
-/* THE SYSTEM — design tokens (spec §10). */
+/* THE SYSTEM — design tokens, "Liquid Glass" (docs/superpowers/specs/2026-12-06-redesign-liquid-glass-handoff.md §3, §4а). */
 
-@font-face { font-family: 'Oxanium'; src: url('./fonts/oxanium.woff') format('woff'); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: 'Tektur'; src: url('./fonts/tektur.woff') format('woff'); font-weight: 400 900; font-stretch: 75% 100%; font-display: swap; }
 @font-face { font-family: 'Onest'; src: url('./fonts/onest.woff') format('woff'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Unbounded'; src: url('./fonts/unbounded.woff') format('woff'); font-weight: 200 900; font-display: swap; }
 @font-face { font-family: 'JetBrains Mono'; src: url('./fonts/jetbrainsmono.woff') format('woff'); font-weight: 100 800; font-display: swap; }
 
 :root {
-  /* Palette */
-  --bg: #05070d;            /* abyss */
-  --bg-lift: #08101f;
-  --panel-top: rgba(16, 32, 64, 0.94);
-  --panel-bottom: rgba(8, 15, 31, 0.96);
-  --line: rgba(120, 190, 255, 0.22);
-  --line-strong: rgba(120, 190, 255, 0.55);
-  --accent: #4cc3ff;        /* arc blue */
-  --accent-soft: rgba(76, 195, 255, 0.14);
-  --accent-glow: rgba(76, 195, 255, 0.45);
-  --text: #e6f1ff;          /* ice */
-  --muted: #7a8ba6;         /* mist */
-  --faint: #3d4b63;
-  --danger: #ff3b4e;        /* breach */
-  --danger-soft: rgba(255, 59, 78, 0.14);
-  --danger-glow: rgba(255, 59, 78, 0.5);
+  /* surface */
+  --bg: #04060B;
+  --glass-fill: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+  --glass-border: 1px solid rgba(255, 255, 255, 0.12);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --glass-blur: blur(22px) saturate(170%);
+  --glass-solid: #111725;
+  --inner: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-soft: rgba(255, 255, 255, 0.08);
 
-  --rank-E: #8b93a1;
-  --rank-D: #3fd48a;
-  --rank-C: #4cc3ff;
-  --rank-B: #a77bff;
-  --rank-A: #ff9b3d;
-  --rank-S: #ffd34d;
+  /* text */
+  --text: #F1F5FF;
+  --text-2: rgba(241, 245, 255, 0.72);
+  --text-3: rgba(241, 245, 255, 0.60);
 
-  /* Dungeon gates (task difficulty) */
-  --gate-E: #6b7280;
-  --gate-D: #22a866;
-  --gate-C: #3577e6;
-  --gate-B: #8045f0;
-  --gate-A: #ec5a1c;
-  --gate-S: #ff1f3d;
+  /* accent */
+  --accent: #38BDF8;
+  --accent-text: #7DD3FC;
+  --accent-grad: linear-gradient(90deg, #2563EB, #38BDF8);
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-glow: rgba(56, 189, 248, 0.45);
+  --danger: #FB7185;
+  --danger-soft: rgba(251, 113, 133, 0.10);
+  --danger-line: rgba(251, 113, 133, 0.30);
+  --danger-text: #FECDD3;
+  --fire: #FDBA74;
 
-  /* Type (owner's choice B). Oxanium has no Cyrillic: Russian falls back to Tektur. */
-  --font-sys: 'Oxanium', 'Tektur', system-ui, sans-serif;
-  --font-head: 'Tektur', system-ui, sans-serif;
+  /* stats (CVD-checked, adjacent pairs) */
+  --str: #E76624; --vit: #00A888; --int: #338CED;
+  --mst: #D28E05; --dis: #9887EF; --cha: #E24D8B;
+
+  /* ranks: --c1 / --c2 per rank (§4а) */
+  --rank-E: #A3ADBE; --rank-E2: #566173;
+  --rank-D: #5EEAD4; --rank-D2: #0D9488;
+  --rank-C: #7CB4FF; --rank-C2: #2563EB;
+  --rank-B: #C4B5FD; --rank-B2: #7C3AED;
+  --rank-A: #FDE68A; --rank-A2: #D97706;
+  --rank-S: #FB7185; --rank-S2: #BE123C;
+
+  /* radii */
+  --r-s: 12px; --r-m: 16px; --r-l: 20px; --r-xl: 24px; --r-pill: 999px;
+
+  /* spacing: 4 px grid */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px;
+
+  /* type */
   --font-body: 'Onest', system-ui, sans-serif;
-  --sys-weight: 600;
-  --sys-track: 0.16em;
-  --font-num: 'JetBrains Mono', ui-monospace, monospace;
-  --head-stretch: 92%;
+  --font-num: 'Unbounded', 'Onest', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --t-12: 12px; --t-13: 13px; --t-14: 14px; --t-15: 15px; --t-16: 16px;
+  --t-18: 18px; --t-20: 20px; --t-28: 28px; --t-56: 56px;
 
-  /* Holographic glass */
-  --holo-line: rgba(205, 236, 255, 0.85);
-  --holo-glow: 0 0 6px rgba(120, 200, 255, 0.45), 0 0 18px rgba(60, 150, 255, 0.22);
-  --holo-glow-strong: 0 0 10px rgba(140, 210, 255, 0.75), 0 0 28px rgba(60, 150, 255, 0.4);
-  --holo-glow-inset: inset 0 0 14px rgba(90, 180, 255, 0.16);
-  --glass: rgba(8, 18, 34, 0.42);
-  --holo-line-soft: rgba(205, 236, 255, 0.4);
-  --text-glow: 0 0 10px rgba(140, 210, 255, 0.55);
+  /* motion */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tab: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-press: 90ms; --t-in: 150ms; --t-out: 120ms; --t-slide: 240ms; --t-fill: 500ms; --t-enter: 600ms;
 
-  /* Scale (1.25 minor third on 16px) */
-  --t-xs: 0.75rem;
-  --t-sm: 0.875rem;
-  --t-md: 1rem;
-  --t-lg: 1.25rem;
-  --t-xl: 1.563rem;
-  --t-2xl: 2.441rem;
-  --t-hero: 4.5rem;
-
-  /* Geometry */
-  --cut: 10px;
-  --chamfer: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  /* legacy names still read by a few components */
+  --muted: var(--text-2);
+  --font-sys: var(--font-body);
   --gutter: 16px;
-  --radius-chip: 3px;
-
-  /* Motion */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
-

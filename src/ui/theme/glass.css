@@ -1,0 +1,87 @@
+/* =====================================================================
+   Liquid Glass layer: page background with two colour glows, glass
+   surfaces, chips, press feedback, focus ring, lite mode, reduced motion.
+   Rules (tests/e2e/perf.test.mjs): endless animations move only transform /
+   opacity with long cycles; html.lite and prefers-reduced-motion stop them.
+   ===================================================================== */
+
+html { background: var(--bg); }
+body { background: var(--bg); }
+
+/* ---------- Background glows ---------- */
+.bg-glows { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.bg-glow { position: absolute; border-radius: 50%; will-change: transform; }
+.bg-glow.is-blue {
+  width: 520px; height: 520px; left: -160px; top: 120px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.45), rgba(37, 99, 235, 0) 65%);
+}
+.bg-glow.is-cyan {
+  width: 420px; height: 420px; right: -200px; top: -140px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28), rgba(56, 189, 248, 0) 65%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bg-glow.is-blue { animation: glow-drift 48s ease-in-out infinite; }
+}
+@keyframes glow-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(60px, 80px, 0); }
+}
+html.is-scrolling .bg-glow { animation-play-state: paused; }
+
+/* ---------- Glass surfaces ---------- */
+.glass {
+  background: var(--glass-fill);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* no glass inside glass: nested surfaces are a faint fill */
+.glass .glass:not(.is-own) { background: var(--inner); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.surface { background: #11141C; border: 1px solid rgba(241, 245, 255, 0.08); }
+.raised { background: #1A1E28; border: 1px solid rgba(241, 245, 255, 0.10); }
+
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: var(--glass-fill);
+  border: var(--glass-border);
+  font-size: var(--t-13);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.tap { transition: transform var(--t-press) var(--ease); }
+.tap:active { transform: scale(0.97); }
+
+/* ---------- Focus ---------- */
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* ---------- Lite mode: no blur, solid cards, static glows ---------- */
+html.lite .glass,
+html.lite .chip,
+html.lite :is(.panel, .nav, .sheet, .syswin, .scene, .btn, .tl-block) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.lite .glass, html.lite .panel { background: var(--glass-solid); }
+html.lite .bg-glow,
+html.lite *, html.lite *::before, html.lite *::after { animation-iteration-count: 1 !important; }
+html.lite .bg-glow { animation: none !important; }
+
+/* ---------- Reduced motion: only state changes remain ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

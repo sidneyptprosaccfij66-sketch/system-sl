@@ -1,15 +1,19 @@
 // "Облегчённая графика": a per-device switch (localStorage) for weak phones.
-// Turns off the particle background, endless ambient animations and glass blur;
-// one-off effects (system windows, level-up) stay.
+// Turns off glass blur (cards become solid), drifting background glows and endless
+// ambient animations; one-off effects (system windows, level-up) stay.
+// `?lite=1` in the address turns it on for this page load (tests, quick checks).
 const KEY = 'system.lite';
 export const LITE_EVENT = 'system-lite';
 
 export function isLite(): boolean {
-  try { return localStorage.getItem(KEY) === '1'; } catch { return false; }
+  try {
+    if (new URLSearchParams(location.search).get('lite') === '1') return true;
+    return localStorage.getItem(KEY) === '1';
+  } catch { return false; }
 }
 
 export function applyLite(on = isLite()): void {
-  document.documentElement.classList.toggle('holo-lite', on);
+  document.documentElement.classList.toggle('lite', on);
 }
 
 export function setLite(on: boolean): void {

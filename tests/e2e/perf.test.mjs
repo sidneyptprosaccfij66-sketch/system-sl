@@ -21,12 +21,12 @@ test('every endless animation moves only transform/opacity and has a long cycle'
 }));
 
 test('ambient animations pause while the page scrolls and resume afterwards', () => withApp('', async ({ page }) => {
-  // record the dust animation state at the exact moments the class flips (no timing race)
+  // record the background glow animation state at the exact moments the class flips (no timing race)
   await page.evaluate(() => {
     window.__states = [];
     const root = document.documentElement;
     new MutationObserver(() => {
-      window.__states.push([root.classList.contains('is-scrolling'), getComputedStyle(document.querySelector('.dust > i')).animationPlayState]);
+      window.__states.push([root.classList.contains('is-scrolling'), getComputedStyle(document.querySelector('.bg-glow.is-blue')).animationPlayState]);
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
   });
   await page.mouse.move(195, 400);
@@ -36,19 +36,20 @@ test('ambient animations pause while the page scrolls and resume afterwards', ()
   assert.deepEqual(states, [[true, 'paused'], [false, 'running']]);
 }));
 
-test('lite graphics switch turns off particles, ambient motion and blur, and is remembered', () => withApp('', async ({ page }) => {
+test('lite graphics switch turns off drifting glows, ambient motion and blur, and is remembered', () => withApp('', async ({ page }) => {
   const more = await nav(page, 'Ещё');
   await more.getByRole('link', { name: /Настройки/ }).click();
   await page.getByRole('switch', { name: 'Облегчённая графика' }).click();
   const state = async () => page.evaluate(() => ({
-    lite: document.documentElement.classList.contains('holo-lite'),
-    dust: getComputedStyle(document.querySelector('.dust')).display,
+    lite: document.documentElement.classList.contains('lite'),
+    glow: getComputedStyle(document.querySelector('.bg-glow.is-blue')).animationName,
+    blur: getComputedStyle(document.querySelector('.panel')).backdropFilter,
     endless: document.getAnimations().filter((a) => a.effect?.getTiming().iterations === Infinity && a.playState === 'running').length,
   }));
-  assert.deepEqual(await state(), { lite: true, dust: 'none', endless: 0 });
+  assert.deepEqual(await state(), { lite: true, glow: 'none', blur: 'none', endless: 0 });
   await page.reload();
   await page.locator('[data-app-ready]').waitFor();
-  assert.deepEqual(await state(), { lite: true, dust: 'none', endless: 0 });
+  assert.deepEqual(await state(), { lite: true, glow: 'none', blur: 'none', endless: 0 });
   await page.getByRole('switch', { name: 'Облегчённая графика' }).click();
   assert.equal((await state()).lite, false);
 }));

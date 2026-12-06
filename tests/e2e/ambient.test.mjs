@@ -8,24 +8,25 @@ async function load(reducedMotion) {
   await app.page.locator('[data-app-ready]').waitFor();
   return app;
 }
-const running = (page) => page.evaluate(() => document.querySelector('[data-section="status"]').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+const endless = (page) => page.evaluate(() => document.querySelector('[data-section="status"]').getAnimations({ subtree: true })
+  .filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length);
 
-test('status screen boots with an intro and keeps a light ambient animation', async () => {
+test('status screen boots with a one-off intro and then stays calm', async () => {
   const app = await load('no-preference');
   try {
     const lv = await app.page.locator('.hero-num').textContent();
     assert.notEqual(lv, '12', 'level counts up from zero on open');
     await app.page.waitForTimeout(2500);
     assert.equal(await app.page.locator('.hero-num').textContent(), '12');
-    assert.ok((await running(app.page)) > 0, 'ambient animation keeps running');
+    assert.equal(await endless(app.page), 0, 'no endless animation on the status screen');
   } finally { await app.close(); }
 });
 
-test('reduced motion: no ambient animation, values shown at once', async () => {
+test('reduced motion: no animation, values shown at once', async () => {
   const app = await load('reduce');
   try {
     assert.equal(await app.page.locator('.hero-num').textContent(), '12');
     await app.page.waitForTimeout(300);
-    assert.equal(await running(app.page), 0);
+    assert.equal(await endless(app.page), 0);
   } finally { await app.close(); }
 });

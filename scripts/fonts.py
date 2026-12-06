@@ -7,9 +7,8 @@ from fontTools.ttLib import TTFont
 SRC, OUT = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 UNICODES = "U+0020-007E,U+00A0-00FF,U+0400-045F,U+2116,U+2013,U+2014,U+00AB,U+00BB,U+2026,U+2192,U+2190,U+2022,U+00B7,U+2212,U+00D7,U+2713,U+26A0"
 FONTS = {
-    "oxanium": "ofl/oxanium/Oxanium[wght].ttf",
-    "tektur": "ofl/tektur/Tektur[wdth,wght].ttf",
     "onest": "ofl/onest/Onest[wght].ttf",
+    "unbounded": "ofl/unbounded/Unbounded[wght].ttf",
     "jetbrainsmono": "ofl/jetbrainsmono/JetBrainsMono[wght].ttf",
 }
 OUT.mkdir(parents=True, exist_ok=True)
