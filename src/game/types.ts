@@ -48,7 +48,8 @@ export interface Task {
   ledgerId?: string;
 }
 
-export interface Habit { id: string; title: string; stat: StatCode; points: number; active: boolean; order: number }
+/** 	arget: a counted habit (e.g. water, 6 glasses) closes when the day's count reaches it. */
+export interface Habit { id: string; title: string; stat: StatCode; points: number; active: boolean; order: number; target?: number }
 
 export interface DayRecord {
   day: DayKey;
@@ -60,6 +61,8 @@ export interface DayRecord {
   streakLedger: Record<string, string>;
   /** Streak length per habit as of this day (so streaks survive the loaded-history window). */
   streaks?: Record<string, number>;
+  /** Day count per counted habit (`Habit.target`). */
+  counts?: Record<string, number>;
 }
 
 export type LedgerKind = 'task' | 'habit' | 'daily_bonus' | 'streak' | 'skill' | 'penalty_loss' | 'revert';

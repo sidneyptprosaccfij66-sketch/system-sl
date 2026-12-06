@@ -4,7 +4,7 @@ import { applyChanges, type Ctx, type GameState, type Outcome } from '../game/st
 import { createTask, createHabit } from '../game/actions';
 import { createIdea } from '../game/ideas';
 import { createRecurring } from '../game/recurring';
-import { toggleHabit } from '../game/daily';
+import { stepHabitCount, toggleHabit } from '../game/daily';
 import { totalXpForLevel } from '../game/levels';
 import { checkSkillUnlocks } from '../game/skills';
 import { todayKey } from '../game/state';
@@ -33,9 +33,11 @@ export function createDemoState(now: number, withPenalty = false): GameState {
   for (const [title, stat] of [['50 отжиманий', 'STR'], ['Лечь до 00:30', 'VIT'], ['20 страниц книги', 'INT'], ['Без сладкого после 18:00', 'DIS']] as const) {
     run(createHabit(s, ctx, { title, stat, points: 2 }));
   }
+  run(createHabit(s, ctx, { title: 'Вода', stat: 'VIT', points: 2, target: 6 }));
   const habitIds = Object.keys(s.habits);
   run(toggleHabit(s, ctx, habitIds[0], today));
   run(toggleHabit(s, ctx, habitIds[1], today));
+  for (let i = 0; i < 3; i++) run(stepHabitCount(s, ctx, habitIds[4], today, 1));
   const tasks: Parameters<typeof createTask>[2][] = [
     { kind: 'task', title: 'Лаба по ИСиТ: отчёт и защита', stat: 'INT', rank: 'C', dueDay: today, dueTime: '10:00', endTime: '11:30' },
     { kind: 'task', title: 'Пара: Управление данными', stat: 'INT', rank: 'D', dueDay: today, dueTime: '12:00', endTime: '13:30', source: 'calendar', penalize: false, calendarId: 'demo-cal', calendarEventId: 'ev1' },

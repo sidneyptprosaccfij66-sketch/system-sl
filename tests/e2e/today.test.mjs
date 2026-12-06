@@ -23,6 +23,7 @@ test('closing every habit completes the daily quest', () => withApp('', async ({
   const today = await nav(page, 'Сегодня');
   await today.getByRole('checkbox', { name: '20 страниц книги' }).click();
   await today.getByRole('checkbox', { name: 'Без сладкого после 18:00' }).click();
+  await today.getByRole('checkbox', { name: 'Вода' }).click();
   await waitWindow(page, 'DAILY QUEST COMPLETED');
 }));
 

@@ -71,3 +71,45 @@ export function toggleHabit(s: GameState, ctx: Ctx, habitId: string, day: DayKey
   acc.changes.put.days = [rec];
   return acc;
 }
+
+/** A day's daily quest is closed when the full-set bonus was awarded for it. */
+const questClosed = (rec: DayRecord | undefined): boolean => Boolean(rec?.bonusLedgerId);
+
+/**
+ * Days in a row with the daily quest closed, ending at `day`. An unclosed `day`
+ * itself (today, still in progress) does not break the run; an unclosed earlier
+ * day does. Sick days are skipped: they neither break nor count.
+ */
+export function dailyQuestStreak(s: GameState, day: DayKey): number {
+  let n = 0;
+  for (let d = day; d >= s.profile.firstDay; d = addDays(d, -1)) {
+    const rec = s.days[d];
+    if (rec?.sick) continue;
+    if (questClosed(rec)) { n++; continue; }
+    if (d === day) continue;
+    break;
+  }
+  return n;
+}
+
+/**
+ * Adds or removes one unit of a counted habit (e.g. a glass of water).
+ * Reaching `target` checks the habit (awarding it once); dropping below it
+ * unchecks the habit and reverts the award. The count stays within 0…target.
+ */
+export function stepHabitCount(s: GameState, ctx: Ctx, habitId: string, day: DayKey, delta: 1 | -1): Outcome {
+  const habit = s.habits[habitId];
+  if (!habit) throw new NotFoundError('Привычка');
+  const target = habit.target ?? 1;
+  const rec0 = s.days[day] ?? newDayRecord(day);
+  const before = rec0.counts?.[habitId] ?? 0;
+  const after = Math.max(0, Math.min(target, before + delta));
+  if (after === before) return { changes: emptyChanges(), events: [] };
+
+  const done = rec0.habitsDone.includes(habitId);
+  const flip = (after >= target && !done) || (after < target && done);
+  const base: Outcome = flip ? toggleHabit(s, ctx, habitId, day) : { changes: emptyChanges(), events: [] };
+  const rec = (base.changes.put.days?.find((r) => r.day === day)) ?? rec0;
+  const next: DayRecord = { ...rec, counts: { ...rec.counts, [habitId]: after } };
+  return mergeOutcomes(base, { changes: { put: { days: [next] }, remove: {} }, events: [] });
+}

@@ -27,7 +27,7 @@ export function applyProfilePatch(stored: Profile, p: ProfilePatch): Profile {
   return { ...stored, ...p.fields, totals: { xp: stored.totals.xp + p.delta.xp, stats } };
 }
 
-type MapKey = 'habitLedger' | 'streakLedger' | 'streaks';
+type MapKey = 'habitLedger' | 'streakLedger' | 'streaks' | 'counts';
 export interface DayPatch {
   day: string;
   /** Scalar fields that changed on this device (null = remove). */
@@ -56,19 +56,19 @@ export function dayPatch(before: DayRecord | undefined, after: DayRecord): DayPa
     set,
     addDone: after.habitsDone.filter((h) => !was.has(h)),
     removeDone: [...was].filter((h) => !now.has(h)),
-    maps: { habitLedger: mapDiff(b.habitLedger, after.habitLedger), streakLedger: mapDiff(b.streakLedger, after.streakLedger), streaks: mapDiff(b.streaks, after.streaks) },
+    maps: { habitLedger: mapDiff(b.habitLedger, after.habitLedger), streakLedger: mapDiff(b.streakLedger, after.streakLedger), streaks: mapDiff(b.streaks, after.streaks), counts: mapDiff(b.counts, after.counts) },
   };
 }
 
 export function applyDayPatch(stored: DayRecord | undefined, p: DayPatch): DayRecord {
   const base: DayRecord = stored ?? { day: p.day, habitsDone: [], sick: false, evaluated: false, habitLedger: {}, streakLedger: {} };
-  const next: DayRecord = { ...base, habitLedger: { ...base.habitLedger }, streakLedger: { ...base.streakLedger }, streaks: { ...base.streaks } };
+  const next: DayRecord = { ...base, habitLedger: { ...base.habitLedger }, streakLedger: { ...base.streakLedger }, streaks: { ...base.streaks }, counts: { ...base.counts } };
   if (p.set.sick !== undefined) next.sick = p.set.sick;
   if (p.set.evaluated !== undefined) next.evaluated = p.set.evaluated;
   if (p.set.bonusLedgerId !== undefined) { if (p.set.bonusLedgerId === null) delete next.bonusLedgerId; else next.bonusLedgerId = p.set.bonusLedgerId; }
   next.habitsDone = [...new Set([...base.habitsDone, ...p.addDone])].filter((h) => !p.removeDone.includes(h));
-  for (const key of ['habitLedger', 'streakLedger', 'streaks'] as MapKey[]) {
-    for (const [k, v] of Object.entries(p.maps[key])) {
+  for (const key of ['habitLedger', 'streakLedger', 'streaks', 'counts'] as MapKey[]) {
+    for (const [k, v] of Object.entries(p.maps[key] ?? {})) {
       if (v === null) delete (next[key] as any)[k];
       else (next[key] as any)[k] = v;
     }

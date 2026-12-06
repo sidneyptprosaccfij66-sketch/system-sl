@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toggleHabit, streakLength } from '../../src/game/daily';
+import { toggleHabit, streakLength, dailyQuestStreak, stepHabitCount } from '../../src/game/daily';
 import { createHabit } from '../../src/game/actions';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { addDays } from '../../src/game/time';
@@ -73,4 +73,89 @@ test('inactive habits do not block the daily bonus', () => {
   s = { ...s, habits: { ...s.habits, [ids[1]]: { ...s.habits[ids[1]], active: false } } };
   const o = toggleHabit(s, ctx, ids[0], '2026-11-03');
   assert.ok(o.events.some((e) => e.type === 'DAILY_QUEST_COMPLETED'));
+});
+
+// ---- Daily Quest streak (redesign §5 «Серия») ----
+
+/** Closes the whole daily quest on `n` consecutive days starting at 2026-11-03. */
+function closeDays(n: number, habits = 2) {
+  let { s, ctx, ids } = withHabits(habits);
+  for (let i = 0; i < n; i++) {
+    ctx.setNow(T0 + i * DAY);
+    for (const id of ids) s = run(s, toggleHabit(s, ctx, id, addDays('2026-11-03', i)));
+  }
+  return { s, ctx, ids };
+}
+
+test('dailyQuestStreak counts closed days before today; an open today does not break it', () => {
+  const { s } = closeDays(4);
+  assert.equal(dailyQuestStreak(s, '2026-11-07'), 4);
+});
+
+test('dailyQuestStreak includes today once it is closed', () => {
+  const { s } = closeDays(5);
+  assert.equal(dailyQuestStreak(s, '2026-11-07'), 5);
+});
+
+test('a past day without a closed daily quest resets the streak', () => {
+  let { s, ctx, ids } = closeDays(2);
+  // 2026-11-05: only one habit of two → not closed
+  ctx.setNow(T0 + 2 * DAY);
+  s = run(s, toggleHabit(s, ctx, ids[0], '2026-11-05'));
+  assert.equal(dailyQuestStreak(s, '2026-11-06'), 0);
+});
+
+test('a sick day neither breaks nor extends the daily-quest streak', () => {
+  let { s, ctx, ids } = closeDays(2);
+  s = { ...s, days: { ...s.days, '2026-11-05': { day: '2026-11-05', habitsDone: [], sick: true, evaluated: true, habitLedger: {}, streakLedger: {} } } };
+  ctx.setNow(T0 + 3 * DAY);
+  for (const id of ids) s = run(s, toggleHabit(s, ctx, id, '2026-11-06'));
+  assert.equal(dailyQuestStreak(s, '2026-11-07'), 3);
+});
+
+// ---- Counted habit (water) ----
+
+function withWater() {
+  const ctx = makeCtx();
+  let s = makeState();
+  const o = createHabit(s, ctx, { title: 'Вода', stat: 'VIT', points: 2, target: 6 });
+  s = run(s, o);
+  return { s, ctx, id: o.changes.put.habits![0].id };
+}
+
+test('stepHabitCount: the 6th glass closes the habit and awards its points once', () => {
+  let { s, ctx, id } = withWater();
+  assert.equal(s.habits[id].target, 6);
+  for (let i = 1; i <= 5; i++) {
+    s = run(s, stepHabitCount(s, ctx, id, '2026-11-03', 1));
+    assert.equal(s.days['2026-11-03'].counts?.[id], i);
+    assert.ok(!s.days['2026-11-03'].habitsDone.includes(id));
+  }
+  assert.equal(s.profile.totals.stats.VIT, 0);
+  s = run(s, stepHabitCount(s, ctx, id, '2026-11-03', 1));
+  assert.equal(s.days['2026-11-03'].counts?.[id], 6);
+  assert.ok(s.days['2026-11-03'].habitsDone.includes(id));
+  assert.equal(s.profile.totals.stats.VIT, 2);
+  // 7th glass: counter stays at the goal, nothing awarded again
+  const o = stepHabitCount(s, ctx, id, '2026-11-03', 1);
+  s = run(s, o);
+  assert.equal(s.days['2026-11-03'].counts?.[id], 6);
+  assert.equal(s.profile.totals.stats.VIT, 2);
+  assert.equal(Object.values(s.ledger).filter((e) => e.kind === 'habit').length, 1);
+});
+
+test('stepHabitCount: "−" after closing unchecks the habit and reverts the award', () => {
+  let { s, ctx, id } = withWater();
+  for (let i = 0; i < 6; i++) s = run(s, stepHabitCount(s, ctx, id, '2026-11-03', 1));
+  s = run(s, stepHabitCount(s, ctx, id, '2026-11-03', -1));
+  assert.equal(s.days['2026-11-03'].counts?.[id], 5);
+  assert.ok(!s.days['2026-11-03'].habitsDone.includes(id));
+  assert.equal(s.profile.totals.stats.VIT, 0);
+  assert.ok(Object.values(s.ledger).some((e) => e.kind === 'revert'));
+});
+
+test('stepHabitCount never goes below zero', () => {
+  let { s, ctx, id } = withWater();
+  s = run(s, stepHabitCount(s, ctx, id, '2026-11-03', -1));
+  assert.equal(s.days['2026-11-03']?.counts?.[id] ?? 0, 0);
 });

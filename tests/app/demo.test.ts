@@ -7,7 +7,10 @@ test('demo state is a realistic level-12 player with today tasks', () => {
   const now = Date.UTC(2026, 10, 3, 9);
   const s = createDemoState(now, true);
   assert.equal(levelFromXp(s.profile.totals.xp), 12);
-  assert.equal(Object.keys(s.habits).length, 4);
+  assert.equal(Object.keys(s.habits).length, 5);
+  const water = Object.values(s.habits).find((h) => h.title === 'Вода');
+  assert.equal(water?.target, 6);
+  assert.equal(water?.stat, 'VIT');
   assert.ok(Object.values(s.tasks).some((t) => t.dueTime && t.endTime));
   assert.equal(Object.values(s.penalties)[0].status, 'active');
 });

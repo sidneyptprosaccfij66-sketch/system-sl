@@ -132,11 +132,13 @@ export function setChecklist(s: GameState, _ctx: Ctx, taskId: string, checklist:
 
 const putHabits = (h: Habit[]): Outcome => { const c = emptyChanges(); c.put.habits = h; return { changes: c, events: [] }; };
 
-export function createHabit(s: GameState, ctx: Ctx, input: { title: string; stat: StatCode; points?: number; rank?: Rank }): Outcome {
+export function createHabit(s: GameState, ctx: Ctx, input: { title: string; stat: StatCode; points?: number; rank?: Rank; target?: number }): Outcome {
   const title = input.title.trim();
   if (!title) throw new GameError('EMPTY_TITLE', 'Напиши название привычки');
   const order = Object.values(s.habits).reduce((m, h) => Math.max(m, h.order), -1) + 1;
-  return putHabits([{ id: ctx.newId(), title, stat: input.stat, points: clampPoints(input.points ?? (input.rank ? RANK_POINTS[input.rank] : 2)), active: true, order }]);
+  const habit: Habit = { id: ctx.newId(), title, stat: input.stat, points: clampPoints(input.points ?? (input.rank ? RANK_POINTS[input.rank] : 2)), active: true, order };
+  if (input.target !== undefined && input.target > 1) habit.target = Math.min(20, Math.round(input.target));
+  return putHabits([habit]);
 }
 
 export function updateHabit(s: GameState, _ctx: Ctx, id: string, patch: Partial<Omit<Habit, 'id'>>): Outcome {
