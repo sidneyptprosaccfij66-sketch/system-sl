@@ -31,5 +31,5 @@ test('settings open as a separate page with a way back', () => withApp('', async
 test('first sign-in asks to accept the System', () => withApp('&fresh=1', async ({ page }) => {
   await page.getByText('Will you accept?').waitFor();
   await page.getByRole('button', { name: 'Принять' }).click();
-  await page.getByRole('heading', { name: 'Status', exact: true }).waitFor();
+  await page.getByRole('heading', { name: /^Привет, / }).waitFor();
 }));

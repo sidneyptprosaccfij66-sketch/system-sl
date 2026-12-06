@@ -11,6 +11,27 @@ export function longDate(day: DayKey): string {
   return `${WEEKDAYS[wd]}, ${d} ${MONTHS[m - 1]}`;
 }
 
+/** «Вторник, 3 ноября» — capitalised, for headings. */
+export const longDateCap = (day: DayKey): string => { const s = longDate(day); return s[0].toUpperCase() + s.slice(1); };
+
+/** Russian plural: plural(4, ['день', 'дня', 'дней']) → 'дня'. */
+export function plural(n: number, forms: [string, string, string]): string {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return forms[2];
+  if (b === 1) return forms[0];
+  if (b >= 2 && b <= 4) return forms[1];
+  return forms[2];
+}
+
+/** Monday of the week containing `day`. */
+export function weekStart(day: DayKey): DayKey {
+  const [y, m, d] = day.split('-').map(Number);
+  const wd = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return addDays(day, -wd);
+}
+
+export const dayOfMonth = (day: DayKey): number => Number(day.slice(8, 10));
+
 export function relDay(day: DayKey, today: DayKey): string {
   if (day === today) return 'Сегодня';
   if (day === addDays(today, 1)) return 'Завтра';

@@ -10,6 +10,7 @@ import { checkSkillUnlocks } from '../game/skills';
 import { todayKey } from '../game/state';
 import { addDays } from '../game/time';
 import type { GameState as GS } from '../game/state';
+import type { DayRecord } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
@@ -38,6 +39,12 @@ export function createDemoState(now: number, withPenalty = false, level = 12): G
   }
   run(createHabit(s, ctx, { title: 'Вода', stat: 'VIT', points: 2, target: 6 }));
   const habitIds = Object.keys(s.habits);
+  // the four previous days closed the whole daily quest (streak «4 дня»); history only, no awards
+  const past: DayRecord[] = [1, 2, 3, 4].map((i) => ({
+    day: addDays(today, -i), habitsDone: [...habitIds], sick: false, evaluated: true,
+    habitLedger: {}, streakLedger: {}, bonusLedgerId: `demo-bonus-${i}`, counts: { [habitIds[4]]: 6 },
+  }));
+  s = applyChanges(s, { put: { days: past }, remove: {} });
   run(toggleHabit(s, ctx, habitIds[0], today));
   run(toggleHabit(s, ctx, habitIds[1], today));
   for (let i = 0; i < 3; i++) run(stepHabitCount(s, ctx, habitIds[4], today, 1));
