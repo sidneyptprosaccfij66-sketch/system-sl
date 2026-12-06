@@ -10,6 +10,7 @@ import { prefersReducedMotion } from '../fx/motion';
 import { StatusScreen } from '../screens/Status';
 import { TodayScreen } from '../screens/Today';
 import { TasksScreen } from '../screens/Tasks';
+import { ReportsScreen } from '../screens/Reports';
 import { SkillsScreen } from '../screens/Skills';
 import { MoreScreen } from '../screens/More';
 import { BankScreen } from '../screens/Bank';
@@ -32,7 +33,7 @@ export function App({ onSignOut }: { onSignOut?: () => void }) {
   }), [engine]);
   void s;
   const feed = isFeed(route);
-  const [active, setActive] = useState<FeedRoute>(feed ? route : 'more');
+  const [active, setActive] = useState<FeedRoute>(feed ? route : 'status');
   const programmatic = useRef(0);
 
   const scrollTo = (r: FeedRoute, smooth: boolean) => {
@@ -47,19 +48,21 @@ export function App({ onSignOut }: { onSignOut?: () => void }) {
   // Arriving at a feed route (initial load, back from a sub-page, typed hash): jump to that section.
   useLayoutEffect(() => { if (feed) scrollTo(route, false); }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Scroll spy: the section crossing 30% of the screen height is the active one.
+  // Scroll spy: the last section whose top has passed a line near the top of the screen is active
+  // (short sections such as the reports placeholder still win when they sit at the top).
   // During a menu jump the spy waits until scrolling stops, then settles on the real position.
   useEffect(() => {
     if (!feed) return;
     let raf = 0;
     let idle: ReturnType<typeof setTimeout> | undefined;
     const pick = (): FeedRoute | null => {
-      const y = innerHeight * 0.3;
+      const y = Math.min(innerHeight * 0.3, 160);
+      let found: FeedRoute | null = null;
       for (const r of FEED) {
         const b = document.querySelector(`[data-section="${r}"]`)?.getBoundingClientRect();
-        if (b && b.top <= y && b.bottom > y) return r;
+        if (b && b.top <= y) found = r;
       }
-      return null;
+      return found;
     };
     const settle = () => { const k = pick(); if (k) { setActive(k); setHashQuietly(k); } };
     const onScroll = () => {
@@ -86,11 +89,12 @@ export function App({ onSignOut }: { onSignOut?: () => void }) {
           <StatusScreen />
           <TodayScreen />
           <TasksScreen />
+          <ReportsScreen />
           <SkillsScreen />
-          <MoreScreen />
         </main>
       ) : (
         <>
+          {route === 'more' && <MoreScreen />}
           {route === 'more/bank' && <BankScreen />}
           {route === 'more/journal' && <JournalScreen />}
           {route === 'more/settings' && <SettingsScreen onSignOut={onSignOut} />}

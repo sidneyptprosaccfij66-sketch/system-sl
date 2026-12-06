@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav } from './app-helpers.mjs';
+import { withApp, nav, openMore } from './app-helpers.mjs';
 
 test('idea bank filters by all selected tags; taking an idea creates a side quest', () => withApp('', async ({ page }) => {
-  const more = await nav(page, 'Ещё');
+  const more = await openMore(page);
   await more.getByRole('link', { name: /Банк/ }).click();
   await page.getByRole('button', { name: 'дом', exact: true }).click();
   await page.getByRole('button', { name: 'вкусное', exact: true }).click();
@@ -17,7 +17,7 @@ test('idea bank filters by all selected tags; taking an idea creates a side ques
 }));
 
 test('a habit added in settings appears in the daily quest', () => withApp('', async ({ page }) => {
-  const more = await nav(page, 'Ещё');
+  const more = await openMore(page);
   await more.getByRole('link', { name: /Настройки/ }).click();
   await page.getByLabel('Новая привычка').fill('Планка 2 минуты');
   await page.getByRole('button', { name: 'Добавить привычку' }).click();
@@ -27,7 +27,7 @@ test('a habit added in settings appears in the daily quest', () => withApp('', a
 }));
 
 test('restriction switches persist after reload', () => withApp('', async ({ page }) => {
-  const more = await nav(page, 'Ещё');
+  const more = await openMore(page);
   await more.getByRole('link', { name: /Настройки/ }).click();
   const sw = page.getByRole('switch', { name: 'Без YouTube' });
   await sw.click();
@@ -42,7 +42,7 @@ test('journal lists a completed task', () => withApp('', async ({ page }) => {
   const box = today.getByRole('checkbox', { name: 'Разобрать стол и вынести мусор' });
   await box.click();
   await page.waitForFunction((el) => el.getAttribute('aria-checked') === 'true', await box.elementHandle());
-  const more = await nav(page, 'Ещё');
+  const more = await openMore(page);
   await more.getByRole('link', { name: /Журнал/ }).click();
   await page.locator('[data-ledger]', { hasText: '+2 DIS' }).first().waitFor();
 }));

@@ -2,7 +2,7 @@
 // scrolling pauses ambient motion, and the lite-graphics switch works.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav } from './app-helpers.mjs';
+import { withApp, nav, openMore } from './app-helpers.mjs';
 
 const CHEAP = new Set(['transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset']);
 
@@ -37,7 +37,7 @@ test('ambient animations pause while the page scrolls and resume afterwards', ()
 }));
 
 test('lite graphics switch turns off drifting glows, ambient motion and blur, and is remembered', () => withApp('', async ({ page }) => {
-  const more = await nav(page, 'Ещё');
+  const more = await openMore(page);
   await more.getByRole('link', { name: /Настройки/ }).click();
   await page.getByRole('switch', { name: 'Облегчённая графика' }).click();
   const state = async () => page.evaluate(() => ({

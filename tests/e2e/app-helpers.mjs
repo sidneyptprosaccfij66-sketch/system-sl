@@ -16,7 +16,14 @@ export async function withApp(query, fn, viewport) {
   }
 }
 
-const KEYS = { 'Статус': 'status', 'Сегодня': 'today', 'Задания': 'tasks', 'Навыки': 'skills', 'Ещё': 'more' };
+const KEYS = { 'Статус': 'status', 'Сегодня': 'today', 'Задания': 'tasks', 'Отчёты': 'reports', 'Навыки': 'skills' };
+/** Opens «Ещё» (Bank, Journal, Settings) via the profile button on the Status screen. */
+export async function openMore(page) {
+  await page.getByRole('link', { name: 'Профиль' }).click();
+  const more = page.locator('[data-section="more"]');
+  await more.getByRole('heading', { name: 'Ещё' }).waitFor();
+  return more;
+}
 /** Clicks a menu item and returns the locator of its section in the feed. */
 export async function nav(page, name) {
   await page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true }).click();
