@@ -4,7 +4,10 @@ import { type Ctx, type GameState, type Outcome, applyChanges, emptyChanges, emp
 import { createTask } from '../game/actions';
 import { suggestStat } from '../game/classifier';
 import { addDays, dayKeyOf } from '../game/time';
-import { plusMinutes } from '../ui/components/format';
+import { hunterRank, playerProgress, statLevel } from '../game/levels';
+import { STATS, type StatCode } from '../game/types';
+import { formatSystemDescription } from '../bridge/protocol';
+import { dateTime, plusMinutes } from '../ui/components/format';
 
 export const TZ = 'Europe/Moscow';
 
@@ -25,7 +28,20 @@ export function eventForTask(t: Task): EventBody {
   return { summary, description, start: { dateTime: `${t.dueDay}T${t.dueTime}:00`, timeZone: TZ }, end: { dateTime: `${t.dueDay}T${end}:00`, timeZone: TZ } };
 }
 
-const exportable = (t: Task) => t.source === 'manual' && t.dueDay !== undefined && (t.status === 'open' || t.status === 'done' || t.status === 'failed');
+/** The app's snapshot for Claude (bridge spec §4.3 `status`): one all-day event on today, refreshed on every sync. */
+export function statusEventBody(s: GameState, now: number): EventBody {
+  const xp = s.profile.totals.xp;
+  const p = playerProgress(xp);
+  const stats = Object.fromEntries(STATS.map((st) => [st, statLevel(s.profile.totals.stats[st])])) as Record<StatCode, number>;
+  const activePenalties = Object.values(s.penalties).filter((x) => x.status === 'active')
+    .map((x) => `${x.restrictions.length ? x.restrictions.join(', ') : 'Penalty Zone'} — до ${dateTime(x.activeUntil)} (за ${x.forDay})`);
+  const body = { level: p.level, xp, xpToNext: p.needed - p.into, rank: hunterRank(p.level), stats, activePenalties, updatedAt: new Date(now).toISOString() };
+  const today = dayKeyOf(now, TZ, 0);
+  const human = `Уровень ${p.level}, ранг ${body.rank}, ${xp} XP (до следующего уровня ${body.xpToNext}). Обновляет приложение THE SYSTEM.`;
+  return { summary: '📊 Status', description: formatSystemDescription('status', body, human), start: { date: today }, end: { date: addDays(today, 1) } };
+}
+
+const exportable =(t: Task) => t.source === 'manual' && t.dueDay !== undefined && (t.status === 'open' || t.status === 'done' || t.status === 'failed');
 
 export function planExport(s: GameState): ExportOp[] {
   const ops: ExportOp[] = [];

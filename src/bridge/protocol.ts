@@ -6,7 +6,10 @@
 // A record that cannot be read is never dropped: it comes back as `invalid` with the raw text.
 import { RANKS, STATS, type DayKey, type PeriodBody, type Rank, type ReportBody, type StatCode } from '../game/types';
 import { dayKeyOf } from '../game/time';
-import { TZ, type CalEvent } from '../calendar/sync';
+import type { CalEvent } from '../calendar/sync';
+
+/** The System lives in Moscow time (same as the calendar sync). */
+const TZ = 'Europe/Moscow';
 
 export type { PeriodBody, ReportBody } from '../game/types';
 export type SystemKind = 'quest' | 'report' | 'reply' | 'week' | 'month' | 'status';

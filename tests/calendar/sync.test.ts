@@ -1,11 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventForTask, planExport, planImport, markExported, type CalEvent } from '../../src/calendar/sync';
+import { eventForTask, planExport, planImport, markExported, statusEventBody, type CalEvent } from '../../src/calendar/sync';
+import { parseSystemEvent } from '../../src/bridge/protocol';
 import { createTask, completeTask } from '../../src/game/actions';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
-import { makeCtx, makeState } from '../game/fixtures';
+import { hunterRank, playerProgress, statLevel } from '../../src/game/levels';
+import { makeCtx, makeState, withTotals } from '../game/fixtures';
 
 const run = (s: GameState, o: Outcome) => applyChanges(s, o.changes);
+
+test('System quests are never exported to «Quests»', () => {
+  const ctx = makeCtx();
+  let s = makeState();
+  s = run(s, createTask(s, ctx, { kind: 'task', title: 'Из Системы', stat: 'DIS', rank: 'E', dueDay: '2026-11-05', source: 'system', calendarId: 'sys', calendarEventId: 'q1' }));
+  s = run(s, completeTask(s, ctx, Object.keys(s.tasks)[0]));
+  assert.deepEqual(planExport(s), []);
+});
+
+test('the status event carries level, XP, rank, stats and active penalties for today', () => {
+  let s = withTotals(makeState(), 2800, { STR: 9, INT: 14 }); // level 10, rank D
+  s = { ...s, penalties: { p1: { id: 'p1', forDay: '2026-11-02', targetDay: '2026-11-03', issuedAt: 0, severity: 'medium', score: 5, reasons: [], restrictions: ['Без YouTube'], activeUntil: Date.UTC(2026, 10, 3, 21), status: 'active' } } };
+  const ev = statusEventBody(s, Date.UTC(2026, 10, 3, 9));
+  assert.equal(ev.summary, '📊 Status');
+  assert.deepEqual([ev.start, ev.end], [{ date: '2026-11-03' }, { date: '2026-11-04' }]);
+  const r = parseSystemEvent({ id: 'st', ...ev });
+  assert.equal(r?.kind, 'status');
+  const b = r!.kind === 'status' ? r!.body : {};
+  assert.equal(b.level, playerProgress(2800).level);
+  assert.equal(b.rank, hunterRank(playerProgress(2800).level));
+  assert.equal(b.xp, 2800);
+  assert.equal(b.xpToNext, playerProgress(2800).needed - playerProgress(2800).into);
+  assert.deepEqual(b.stats, { STR: statLevel(9), VIT: 1, INT: statLevel(14), MST: 1, DIS: 1, CHA: 1 });
+  assert.equal((b.activePenalties as string[]).length, 1);
+  assert.match((b.activePenalties as string[])[0], /Без YouTube/);
+  assert.equal(b.updatedAt, '2026-11-03T09:00:00.000Z');
+});
 
 test('task without time → all-day event; with a range → timed event in Moscow time', () => {
   const ctx = makeCtx();

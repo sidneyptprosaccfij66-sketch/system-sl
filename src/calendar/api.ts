@@ -17,12 +17,22 @@ export function createCalendarApi(token: string) {
     async listCalendars(): Promise<CalendarListItem[]> {
       return (await call<{ items: CalendarListItem[] }>('/users/me/calendarList?maxResults=250')).items ?? [];
     },
-    async createQuestsCalendar(): Promise<string> {
-      return (await call<{ id: string }>('/calendars', { method: 'POST', body: JSON.stringify({ summary: 'Quests', timeZone: 'Europe/Moscow' }) })).id;
+    /** Creates a calendar the owner sees in Google Calendar ("Quests", "System"). */
+    async createCalendar(summary: string): Promise<string> {
+      return (await call<{ id: string }>('/calendars', { method: 'POST', body: JSON.stringify({ summary, timeZone: 'Europe/Moscow' }) })).id;
     },
+    /** All events in the window, page by page (the System window holds two months). */
     async listEvents(calendarId: string, timeMin: string, timeMax: string): Promise<CalEvent[]> {
       const q = `timeMin=${enc(timeMin)}&timeMax=${enc(timeMax)}&singleEvents=true&showDeleted=true&maxResults=250&orderBy=startTime`;
-      return (await call<{ items: CalEvent[] }>(`/calendars/${enc(calendarId)}/events?${q}`)).items ?? [];
+      const out: CalEvent[] = [];
+      let page: string | undefined;
+      for (let i = 0; i < 20; i++) {
+        const r = await call<{ items?: CalEvent[]; nextPageToken?: string }>(`/calendars/${enc(calendarId)}/events?${q}${page ? `&pageToken=${enc(page)}` : ''}`);
+        out.push(...(r.items ?? []));
+        if (!r.nextPageToken) break;
+        page = r.nextPageToken;
+      }
+      return out;
     },
     insertEvent: (calendarId: string, e: EventBody) => call<{ id: string }>(`/calendars/${enc(calendarId)}/events`, { method: 'POST', body: JSON.stringify(e) }),
     patchEvent: (calendarId: string, id: string, e: EventBody) => call<{ id: string }>(`/calendars/${enc(calendarId)}/events/${enc(id)}`, { method: 'PATCH', body: JSON.stringify(e) }),

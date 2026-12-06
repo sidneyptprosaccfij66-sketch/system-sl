@@ -1,17 +1,32 @@
-// Executes a calendar sync: export tasks to "Quests", then import selected calendars.
+// Executes a calendar sync: export tasks to "Quests", import selected calendars, then the bridge:
+// read the «System» calendar (quests, reports, summaries from Claude) and publish the status snapshot there.
 import type { Engine } from '../app/engine';
 import { updateProfile } from '../game/actions';
-import { clearPendingDeletes, markExported, planExport, planImport } from './sync';
+import { todayKey } from '../game/state';
+import { addDays, localTime } from '../game/time';
+import type { CalendarSettings } from '../game/types';
+import { planSystemImport } from '../bridge/importSystem';
+import { TZ, clearPendingDeletes, markExported, planExport, planImport, statusEventBody } from './sync';
 import type { CalendarApi } from './api';
 
-export async function ensureQuestsCalendar(engine: Engine, api: CalendarApi): Promise<string> {
+/** Read window of the «System» calendar: late and batched reports still arrive. */
+export const SYSTEM_PAST_DAYS = 45;
+export const SYSTEM_FUTURE_DAYS = 14;
+
+const saveCalendar = (engine: Engine, patch: Partial<CalendarSettings>) =>
+  engine.run((s, c) => updateProfile(s, c, { settings: { calendar: { ...s.profile.settings.calendar, ...patch } } }));
+
+async function ensureCalendar(engine: Engine, api: CalendarApi, summary: string, key: 'questsCalendarId' | 'systemCalendarId'): Promise<string> {
   const cal = engine.getState()!.profile.settings.calendar;
-  if (cal.questsCalendarId) return cal.questsCalendarId;
-  const existing = (await api.listCalendars()).find((c) => c.summary === 'Quests' && c.accessRole === 'owner');
-  const id = existing?.id ?? (await api.createQuestsCalendar());
-  await engine.run((s, c) => updateProfile(s, c, { settings: { calendar: { ...s.profile.settings.calendar, connected: true, questsCalendarId: id } } }));
+  if (cal[key]) return cal[key]!;
+  const existing = (await api.listCalendars()).find((c) => c.summary === summary && c.accessRole === 'owner');
+  const id = existing?.id ?? (await api.createCalendar(summary));
+  await saveCalendar(engine, { connected: true, [key]: id });
   return id;
 }
+export const ensureQuestsCalendar = (engine: Engine, api: CalendarApi) => ensureCalendar(engine, api, 'Quests', 'questsCalendarId');
+/** The bridge calendar «System»: Claude writes into it, the app reads it (created on first sync). */
+export const ensureSystemCalendar = (engine: Engine, api: CalendarApi) => ensureCalendar(engine, api, 'System', 'systemCalendarId');
 
 /** Runs every operation independently; returns human-readable failures (empty = all good). */
 export async function runSync(engine: Engine, api: CalendarApi): Promise<string[]> {
@@ -51,6 +66,26 @@ export async function runSync(engine: Engine, api: CalendarApi): Promise<string[
       await engine.run((s, c) => planImport(s, c, imp.calendarId, events, imp.penalize));
     });
   }
-  await engine.run((s, c) => updateProfile(s, c, { settings: { calendar: { ...s.profile.settings.calendar, lastSyncAt: now } } }));
+  await attempt('System', async () => {
+    const systemId = await ensureSystemCalendar(engine, api);
+    const today = todayKey(engine.getState()!, now);
+    const from = new Date(localTime(addDays(today, -SYSTEM_PAST_DAYS), '00:00', TZ)).toISOString();
+    const to = new Date(localTime(addDays(today, SYSTEM_FUTURE_DAYS + 1), '00:00', TZ)).toISOString();
+    const events = await api.listEvents(systemId, from, to);
+    await engine.run((s, c) => planSystemImport(s, c, systemId, events));
+    await publishStatus(engine, api, systemId);
+  });
+  await saveCalendar(engine, { lastSyncAt: now });
   return failures;
+}
+
+/** Inserts the status event once, then patches it (moving it to today); re-inserts it if it was deleted. */
+async function publishStatus(engine: Engine, api: CalendarApi, systemId: string): Promise<void> {
+  const body = statusEventBody(engine.getState()!, engine.now());
+  const known = engine.getState()!.profile.settings.calendar.statusEventId;
+  if (known) {
+    try { await api.patchEvent(systemId, known, body); return; } catch (e) { if (!/ 404| 410/.test(String(e))) throw e; }
+  }
+  const r = await api.insertEvent(systemId, body);
+  await saveCalendar(engine, { statusEventId: r.id });
 }
