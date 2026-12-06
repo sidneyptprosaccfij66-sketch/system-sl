@@ -64,7 +64,8 @@ function hhmm(at: number): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
 }
 
-function when(ev: CalEvent): Pick<Task, 'dueDay' | 'dueTime' | 'endTime'> | null {
+/** Day and time range of an event in Moscow time (all-day events have no time). */
+export function eventWhen(ev: CalEvent): Pick<Task, 'dueDay' | 'dueTime' | 'endTime'> | null {
   if (ev.start?.date) return { dueDay: ev.start.date, dueTime: undefined, endTime: undefined };
   if (!ev.start?.dateTime) return null;
   const s = Date.parse(ev.start.dateTime);
@@ -84,7 +85,7 @@ export function planImport(s: GameState, ctx: Ctx, calendarId: string, events: C
       if (existing && existing.status === 'open') { const c = emptyChanges(); c.remove.tasks = [existing.id]; step({ changes: c, events: [] }); }
       continue;
     }
-    const w = when(ev);
+    const w = eventWhen(ev);
     if (!w) continue;
     const title = ev.summary?.trim() || '(без названия)';
     if (existing) {

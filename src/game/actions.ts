@@ -112,7 +112,7 @@ export function deleteTask(s: GameState, _ctx: Ctx, id: string): Outcome {
   if (t.calendarEventId && t.source === 'manual') {
     c.profile = { ...s.profile, settings: { ...s.profile.settings, calendar: { ...cal, pendingDeletes: [...(cal.pendingDeletes ?? []), t.calendarEventId] } } };
   }
-  if (t.calendarEventId && t.source === 'calendar') {
+  if (t.calendarEventId && (t.source === 'calendar' || t.source === 'system')) {
     c.profile = { ...s.profile, settings: { ...s.profile.settings, calendar: { ...cal, dismissed: [...(cal.dismissed ?? []), t.calendarEventId] } } };
   }
   return { changes: c, events: [] };
