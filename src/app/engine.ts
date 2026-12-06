@@ -1,7 +1,7 @@
 // Runs game actions: applies outcomes optimistically, persists them, and feeds events to the UI.
 import { type Ctx, type GameState, type Outcome, GameError, applyChanges, chain, todayKey } from '../game/state';
 import { addDays, dayEnd } from '../game/time';
-import { PENALTY_GRACE_MS } from '../game/evaluate';
+import { PENALTY_GRACE_MS, canCloseDay, dayDeadline } from '../game/evaluate';
 import { newGameState } from '../game/defaults';
 import { evaluatePending } from '../game/evaluate';
 import { generateRecurring } from '../game/recurring';
@@ -41,11 +41,12 @@ export function createEngine(repo: Repo, opts: EngineOpts): Engine {
   let unsubscribeRepo: (() => void) | null = null;
   let tickInFlight: Promise<void> | null = null;
 
-  /** True when a past day is not evaluated yet or an active penalty has run out its 48 h. */
+  /** True when the next past day can be closed (report in or deadline passed) or an active penalty has run out its 48 h. */
   function needsEvaluation(s: GameState, now: number): boolean {
     const today = todayKey(s, now);
     const last = s.profile.lastEvaluatedDay ?? addDays(s.profile.firstDay, -1);
-    if (last < addDays(today, -1)) return true;
+    const next = addDays(last, 1);
+    if (next < today && canCloseDay(s, next, now)) return true;
     return Object.values(s.penalties).some((p) => p.status === 'active' && now >= p.activeUntil + PENALTY_GRACE_MS);
   }
 
@@ -133,7 +134,10 @@ export function createEngine(repo: Repo, opts: EngineOpts): Engine {
         if (stopped || !state) return;
         const now = opts.clock();
         const { timezone, dayEndHour } = state.profile.settings;
-        const until = dayEnd(todayKey(state, now), timezone, dayEndHour) - now + 1000;
+        const today = todayKey(state, now);
+        const deadline = dayDeadline(addDays(today, -1), timezone); // yesterday closes at 18:00 today without a report
+        const next = Math.min(dayEnd(today, timezone, dayEndHour), deadline > now ? deadline : Infinity);
+        const until = next - now + 1000;
         timer = setTimeout(() => { void engine.tick().finally(schedule); }, Math.min(Math.max(until, 1000), 3_600_000));
       };
       const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') void engine.tick(); };

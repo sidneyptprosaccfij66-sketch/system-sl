@@ -66,6 +66,23 @@ export function issuePenalty(s: GameState, ctx: Ctx, day: DayKey, scored: DaySco
   return { changes: c, events: [{ type: 'PENALTY', penaltyId: penalty.id }] };
 }
 
+/** Without an evening report, day D is closed at this moment: 18:00 of D+1 (bridge spec §6). */
+export const DAY_DEADLINE = '18:00';
+export const dayDeadline = (day: DayKey, tz: string): number => localTime(addDays(day, 1), DAY_DEADLINE, tz);
+
+/** A readable report for the day has arrived (an unreadable record does not count). */
+export const hasReport = (s: GameState, day: DayKey): boolean => Boolean(s.reports?.[day] && !s.reports[day].parseError);
+
+/** Day D can be closed now: it already is, its report is in, or the next-day deadline has passed. */
+export function canCloseDay(s: GameState, day: DayKey, now: number): boolean {
+  return Boolean(s.days[day]?.evaluated) || hasReport(s, day) || now >= dayDeadline(day, s.profile.settings.timezone);
+}
+
+/**
+ * Closes past days in order. A day closes when its evening report is in, or at 18:00 the next day;
+ * the first day that cannot close yet stops the loop (lastEvaluatedDay stays before it), so its tasks
+ * remain open and can still be ticked. A history (backfill) report closes its day without penalties.
+ */
 export function evaluatePending(s: GameState, ctx: Ctx): Outcome {
   const today = todayKey(s, ctx.now);
   const start = s.profile.lastEvaluatedDay ? addDays(s.profile.lastEvaluatedDay, 1) : s.profile.firstDay;
@@ -73,11 +90,14 @@ export function evaluatePending(s: GameState, ctx: Ctx): Outcome {
   let acc = emptyOutcome();
   const step = (o: Outcome) => { cur = applyChanges(cur, o.changes); acc = mergeOutcomes(acc, o); };
   for (const day of daysBetween(start, today)) {
+    if (!canCloseDay(cur, day, ctx.now)) break;
     if (!cur.days[day]?.evaluated) {
-      const scored = scoreDay(cur, day);
+      const byReport = hasReport(cur, day);
+      const history = byReport && cur.reports[day].backfill === true;
+      const scored = history ? { score: 0, reasons: [], failedTaskIds: [] } : scoreDay(cur, day);
       const c = emptyChanges();
       c.put.tasks = scored.failedTaskIds.map((id): Task => ({ ...cur.tasks[id], status: 'failed' }));
-      c.put.days = [{ ...(cur.days[day] ?? newDayRecord(day)), evaluated: true }];
+      c.put.days = [{ ...(cur.days[day] ?? newDayRecord(day)), evaluated: true, evaluatedBy: byReport ? 'report' : 'deadline' }];
       step({ changes: c, events: [] });
       step(issuePenalty(cur, ctx, day, scored));
     }
@@ -85,6 +105,37 @@ export function evaluatePending(s: GameState, ctx: Ctx): Outcome {
   }
   step(checkPenalties(cur, ctx));
   return acc;
+}
+
+/** Score of a closed day from what is still failed (tasks and the daily quest). */
+function scoreClosedDay(s: GameState, day: DayKey): DayScore {
+  const rec = s.days[day];
+  const failed = Object.values(s.tasks).filter((t) => t.dueDay === day && t.status === 'failed');
+  if (rec?.sick) return { score: 0, reasons: [], failedTaskIds: [] };
+  const reasons: Penalty['reasons'] = [];
+  const habits = activeHabits(s);
+  if (habits.length > 0 && !habits.every((h) => rec?.habitsDone.includes(h.id))) {
+    reasons.push({ refId: `daily:${day}`, title: 'Ежедневный квест не закрыт', points: DAILY_QUEST_PENALTY });
+  }
+  for (const t of failed) if (t.penalize) reasons.push({ refId: t.id, title: `${t.title} (${t.rank})`, points: penaltyWeight(t.rank) });
+  return { score: reasons.reduce((a, r) => a + r.points, 0), reasons, failedTaskIds: [] };
+}
+
+/**
+ * A late report changed a closed day (done marks on failed tasks): the day's active penalty is rebuilt
+ * with the new sum — the old one is taken back, a new one is issued if anything is still owed.
+ * Served or failed penalties are history and stay as they are.
+ */
+export function rescoreClosedDay(s: GameState, ctx: Ctx, day: DayKey): Outcome {
+  if (!s.days[day]?.evaluated) return emptyOutcome();
+  const old = Object.values(s.penalties).find((p) => p.forDay === day && p.status === 'active');
+  if (!old) return emptyOutcome();
+  const scored = scoreClosedDay(s, day);
+  if (scored.score === old.score) return emptyOutcome();
+  const c = emptyChanges();
+  c.remove.penalties = [old.id];
+  const removed = applyChanges(s, c);
+  return mergeOutcomes({ changes: c, events: [] }, issuePenalty(removed, ctx, day, scored));
 }
 
 export function checkPenalties(s: GameState, ctx: Ctx): Outcome {

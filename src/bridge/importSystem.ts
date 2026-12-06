@@ -12,6 +12,7 @@ import { eventWhen } from '../calendar/sync';
 import { applyChanges, emptyChanges, emptyOutcome, GameError, mergeOutcomes, type Ctx, type GameState, type Outcome } from '../game/state';
 import { completeTask, createTask } from '../game/actions';
 import { activeHabits, toggleHabit } from '../game/daily';
+import { rescoreClosedDay } from '../game/evaluate';
 import { RANK_POINTS } from '../game/ranks';
 import type { PeriodSummary, Report, Task } from '../game/types';
 import { parseSystemEvent, type SystemRecord } from './protocol';
@@ -91,6 +92,7 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
           step(createTask(cur, ctx, { kind: 'task', title: bonus.title, stat: bonus.stat, rank: bonus.rank, dueDay: r.day, source: 'system', calendarId, calendarEventId: id, penalize: false }));
           complete(taskByEvent(id));
         }
+        step(rescoreClosedDay(cur, ctx, r.day)); // a late report for a day already closed by the deadline
         break;
       }
       case 'invalid': {

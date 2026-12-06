@@ -73,6 +73,7 @@ export async function runSync(engine: Engine, api: CalendarApi): Promise<string[
     const to = new Date(localTime(addDays(today, SYSTEM_FUTURE_DAYS + 1), '00:00', TZ)).toISOString();
     const events = await api.listEvents(systemId, from, to);
     await engine.run((s, c) => planSystemImport(s, c, systemId, events));
+    await engine.tick(); // a report that just arrived closes its day (and may issue the penalty)
     await publishStatus(engine, api, systemId);
   });
   await saveCalendar(engine, { lastSyncAt: now });

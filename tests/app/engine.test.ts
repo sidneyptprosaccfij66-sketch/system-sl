@@ -58,8 +58,8 @@ test('two devices opening after a missed day issue the penalty once', async () =
   const a = createEngine(createMemoryRepo(store), opts(() => at(3, 10)));
   await a.boot('Никита');
   await a.run((s, ctx) => createHabit(s, ctx, { title: 'Отжимания', stat: 'STR' }));
-  const phone = createEngine(createMemoryRepo(store), opts(() => at(4, 9)));
-  const pc = createEngine(createMemoryRepo(store), opts(() => at(4, 9)));
+  const phone = createEngine(createMemoryRepo(store), opts(() => at(4, 18)));
+  const pc = createEngine(createMemoryRepo(store), opts(() => at(4, 18)));
   await Promise.all([phone.start(), pc.start()]);
   assert.equal(Object.keys(store.state!.penalties).length, 1);
   assert.equal(Object.keys(pc.getState()!.penalties).length, 1);

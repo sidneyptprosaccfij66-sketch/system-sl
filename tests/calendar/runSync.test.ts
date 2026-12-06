@@ -86,6 +86,20 @@ test('System events are imported into the game', async () => {
   assert.deepEqual([t.title, t.calendarId, t.dueDay], ['Уборка 15 минут', 'cal-System', '2026-12-06']);
 });
 
+test('a report that arrives at night closes its day during the sync', async () => {
+  const now = { t: Date.UTC(2026, 11, 6, 9) }; // 2026-12-06 12:00 MSK
+  const e = await engineAt(now);
+  const quest: CalEvent = { id: 'q1', summary: 'Зал', description: formatSystemDescription('quest', { stat: 'STR', rank: 'B', status: 'open' }), start: { date: '2026-12-06' }, end: { date: '2026-12-07' } };
+  const report: CalEvent = { id: 'r1', summary: '📋 Отчёт', description: formatSystemDescription('report', { n: 7, date: '2026-12-06', scores: { total: 5 } }), start: { date: '2026-12-06' }, end: { date: '2026-12-07' } };
+  const { api } = fakeApi([quest, report]);
+  now.t = Date.UTC(2026, 11, 6, 22, 30); // 2026-12-07 01:30 MSK
+  await runSync(e, api);
+  const s = e.getState()!;
+  assert.equal(s.days['2026-12-06'].evaluatedBy, 'report');
+  assert.equal(Object.values(s.tasks).find((t) => t.calendarEventId === 'q1')!.status, 'failed');
+  assert.equal(Object.values(s.penalties).length, 1);
+});
+
 test('the status event is inserted, then patched, and moves to the new day', async () => {
   const now = { t: Date.UTC(2026, 11, 6, 9) };
   const e = await engineAt(now);

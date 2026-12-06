@@ -15,7 +15,7 @@ test('#1 two overlapping ticks on one engine evaluate a missed day once', async 
   const e = createEngine(createMemoryRepo(store), opts(() => now));
   await e.boot('Никита');
   await e.run((s, c) => createHabit(s, c, { title: 'Отжимания', stat: 'STR' }));
-  now = at(4, 9);
+  now = at(4, 18);
   await Promise.all([e.tick(), e.tick()]);
   assert.equal(Object.keys(store.state!.penalties).length, 1);
 });
@@ -47,7 +47,7 @@ test('#3 ticking again on an already evaluated day does not reload everything', 
   const repo = createMemoryRepo(store);
   let loads = 0;
   const counting: Repo = { ...repo, load: async () => { loads++; return repo.load(); } };
-  const e = createEngine(counting, opts(() => at(4, 9)));
+  const e = createEngine(counting, opts(() => at(4, 18)));
   await createEngine(repo, opts(() => at(3, 9))).boot('Никита');
   await e.start();
   const after = loads;
