@@ -47,6 +47,6 @@ export function newGameState(name: string, now: number): GameState {
     profile: { name, createdAt: now, firstDay: dayKeyOf(now, settings.timezone, settings.dayEndHour), totals: { xp: 0, stats }, settings },
     tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {},
     skills: Object.fromEntries(STARTER_SKILLS.map((k) => [k.id, { ...k, levels: k.levels.map((l) => ({ ...l })) }])),
-    penalties: {}, ledger: {}, learned: {},
+    penalties: {}, ledger: {}, reports: {}, periods: {}, photos: {}, learned: {},
   };
 }

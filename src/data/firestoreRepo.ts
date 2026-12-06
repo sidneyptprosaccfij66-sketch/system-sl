@@ -1,7 +1,7 @@
 // Firestore repository. Layout: users/{uid}/profile/main, users/{uid}/learned/main,
-// users/{uid}/meta/evalLock, and one collection per game collection (days keyed by day).
+// users/{uid}/meta/evalLock, and one collection per game collection (days and reports keyed by day).
 import type { FirebaseApi, DocRef } from '../firebase/sdk';
-import { COLLECTIONS, type Changes, type Collection, type GameState } from '../game/state';
+import { COLLECTIONS, idOf, type Changes, type Collection, type GameState } from '../game/state';
 import { addDays } from '../game/time';
 import { canClaim, type EvalLock, type Repo } from './repo';
 import { dayPatch, profilePatch } from './merge';
@@ -12,7 +12,8 @@ export const HISTORY_DAYS = 120;
 const MAX_BATCH = 450;
 
 const strip = <T>(v: T): T => JSON.parse(JSON.stringify(v));
-const idOf = (c: Collection, item: any): string => (c === 'days' ? item.day : item.id);
+/** Collections read only for the last HISTORY_DAYS days (filtered by their `day` field). */
+const DATED: readonly Collection[] = ['ledger', 'days', 'reports', 'photos'];
 /** Day docs written field by field may lack fields: fill defaults on read. */
 const normalizeDay = (d: any): DayRecord => ({ habitsDone: [], sick: false, evaluated: false, habitLedger: {}, streakLedger: {}, streaks: {}, ...d });
 const readDocs = (c: Collection, docs: { id: string; data(): any }[]) => Object.fromEntries(docs.map((d) => [d.id, c === 'days' ? normalizeDay(d.data()) : d.data()]));
@@ -26,7 +27,7 @@ export function createFirestoreRepo(api: FirebaseApi, uid: string, today: () => 
   const docRef = (c: Collection, id: string): DocRef => fs.doc(db, ...base, c, id);
   const colQuery = (c: Collection) => {
     const col = fs.collection(db, ...base, c);
-    return c === 'ledger' || c === 'days' ? fs.query(col, fs.where('day', '>=', addDays(today(), -HISTORY_DAYS))) : col;
+    return DATED.includes(c) ? fs.query(col, fs.where('day', '>=', addDays(today(), -HISTORY_DAYS))) : col;
   };
 
   let mirror: GameState | null = null;

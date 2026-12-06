@@ -31,7 +31,7 @@ type MapKey = 'habitLedger' | 'streakLedger' | 'streaks' | 'counts';
 export interface DayPatch {
   day: string;
   /** Scalar fields that changed on this device (null = remove). */
-  set: { sick?: boolean; evaluated?: boolean; bonusLedgerId?: string | null };
+  set: { sick?: boolean; evaluated?: boolean; bonusLedgerId?: string | null; evaluatedBy?: DayRecord['evaluatedBy'] | null };
   addDone: string[];
   removeDone: string[];
   maps: Record<MapKey, Record<string, string | number | null>>;
@@ -50,6 +50,7 @@ export function dayPatch(before: DayRecord | undefined, after: DayRecord): DayPa
   if (b.sick !== after.sick) set.sick = after.sick;
   if (b.evaluated !== after.evaluated) set.evaluated = after.evaluated;
   if (b.bonusLedgerId !== after.bonusLedgerId) set.bonusLedgerId = after.bonusLedgerId ?? null;
+  if (b.evaluatedBy !== after.evaluatedBy) set.evaluatedBy = after.evaluatedBy ?? null;
   const was = new Set(b.habitsDone ?? []), now = new Set(after.habitsDone);
   return {
     day: after.day,
@@ -66,6 +67,7 @@ export function applyDayPatch(stored: DayRecord | undefined, p: DayPatch): DayRe
   if (p.set.sick !== undefined) next.sick = p.set.sick;
   if (p.set.evaluated !== undefined) next.evaluated = p.set.evaluated;
   if (p.set.bonusLedgerId !== undefined) { if (p.set.bonusLedgerId === null) delete next.bonusLedgerId; else next.bonusLedgerId = p.set.bonusLedgerId; }
+  if (p.set.evaluatedBy !== undefined) { if (p.set.evaluatedBy === null) delete next.evaluatedBy; else next.evaluatedBy = p.set.evaluatedBy; }
   next.habitsDone = [...new Set([...base.habitsDone, ...p.addDone])].filter((h) => !p.removeDone.includes(h));
   for (const key of ['habitLedger', 'streakLedger', 'streaks', 'counts'] as MapKey[]) {
     for (const [k, v] of Object.entries(p.maps[key] ?? {})) {

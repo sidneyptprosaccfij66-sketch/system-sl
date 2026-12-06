@@ -1,5 +1,5 @@
 // Game state container, change sets and helpers shared by all actions.
-import type { DayRecord, GameEvent, Habit, Idea, LedgerEntry, Learned, Penalty, Profile, RecurringTemplate, Skill, Task, DayKey } from './types';
+import type { DayRecord, GameEvent, Habit, Idea, LedgerEntry, Learned, Penalty, PeriodSummary, Photo, Profile, RecurringTemplate, Report, Skill, Task, DayKey } from './types';
 import { dayKeyOf } from './time';
 
 export interface GameState {
@@ -12,11 +12,16 @@ export interface GameState {
   skills: Record<string, Skill>;
   penalties: Record<string, Penalty>;
   ledger: Record<string, LedgerEntry>;
+  /** Evening reports from the «System» calendar, keyed by day. */
+  reports: Record<DayKey, Report>;
+  /** Week and month summaries written by the System. */
+  periods: Record<string, PeriodSummary>;
+  photos: Record<string, Photo>;
   learned: Learned;
 }
 
 export type Collection = Exclude<keyof GameState, 'profile' | 'learned'>;
-export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'penalties', 'ledger'];
+export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'penalties', 'ledger', 'reports', 'periods', 'photos'];
 type Item<C extends Collection> = GameState[C][string];
 
 export interface Changes {
@@ -32,7 +37,13 @@ export interface Outcome { changes: Changes; events: GameEvent[] }
 export const emptyChanges = (): Changes => ({ put: {}, remove: {} });
 export const emptyOutcome = (): Outcome => ({ changes: emptyChanges(), events: [] });
 
-const idOf = (c: Collection, item: any): string => (c === 'days' ? item.day : item.id);
+/** A state saved before a collection existed gets it empty (e.g. reports, periods, photos). */
+export function withAllCollections(s: GameState): GameState {
+  const missing = COLLECTIONS.filter((c) => !s[c]);
+  return missing.length ? { ...s, ...Object.fromEntries(missing.map((c) => [c, {}])) } : s;
+}
+
+export const idOf =(c: Collection, item: any): string => (c === 'days' || c === 'reports' ? item.day : item.id);
 
 export function applyChanges(s: GameState, c: Changes): GameState {
   const next: GameState = { ...s };

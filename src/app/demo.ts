@@ -1,6 +1,6 @@
 // Demo mode (?demo=1): realistic example data in memory, persisted per tab in sessionStorage.
 import { newGameState } from '../game/defaults';
-import { applyChanges, type Ctx, type GameState, type Outcome } from '../game/state';
+import { applyChanges, withAllCollections, type Ctx, type GameState, type Outcome } from '../game/state';
 import { createTask, createHabit } from '../game/actions';
 import { createIdea } from '../game/ideas';
 import { createRecurring } from '../game/recurring';
@@ -10,7 +10,7 @@ import { checkSkillUnlocks } from '../game/skills';
 import { todayKey } from '../game/state';
 import { addDays } from '../game/time';
 import type { GameState as GS } from '../game/state';
-import type { DayRecord } from '../game/types';
+import type { DayRecord, Report } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
@@ -25,6 +25,32 @@ export function readDemoParams(search: string): DemoParams {
   if (Number.isInteger(level) && level >= 1 && level <= 120) p.level = level;
   return p;
 }
+
+/** Evening reports of days 2–5 (2–5 December 2026), loaded as history through the bridge. */
+const demoReport = (n: number, day: string, total: number, sleep: [string, string, number, number], r: Partial<Report>): Report => ({
+  n, date: day, day, backfill: true, sourceEventId: `demo-report-${n}`, writtenAt: `${addDays(day, 1)}T01:40:00+03:00`,
+  sleep: { bed: sleep[0], wake: sleep[1], hours: sleep[2], score: sleep[3] },
+  scores: { total, wellbeing: total + 2, energy: total + 1, mood: total + 1, selfEsteem: total + 2, productivity: total },
+  ...r,
+});
+export const DEMO_REPORTS: Report[] = [
+  demoReport(2, '2026-12-02', 4, ['01:00', '10:00', 9, 7], {
+    story: 'Поздно встал, но успел на пары. Вечером разобрал конспекты.', training: { done: false },
+    reflection: { win: 'Разобрал конспекты по БД', wrong: 'Долго сидел в телефоне', learned: 'Утро задаёт весь день' },
+    plansTomorrow: ['Лаба по ИСиТ', 'Зарядка'], systemReply: '[System] День 2 принят. Daily Quest выполнен частично.' }),
+  demoReport(3, '2026-12-03', 4, ['00:30', '09:00', 8.5, 8], {
+    story: 'Сделал зарядку и половину лабы. Звонил родителям.', training: { done: true, what: 'зарядка 15 минут', score: 6 },
+    reflection: { win: 'Зарядка с утра', wrong: 'Не доделал лабу', learned: 'Блоки по 50 минут работают' },
+    systemReply: '[System] День 3 принят. +зарядка засчитана.' }),
+  demoReport(4, '2026-12-04', 3, ['02:00', '11:00', 9, 5], {
+    story: 'Тяжёлый день, мало сил. Лаба отложена.', training: { done: false },
+    reflection: { win: 'Вынес мусор и прибрал стол', wrong: 'Лёг в 2 часа', learned: 'Без режима нет энергии' },
+    systemReply: '[System] День 4 принят. Режим сна нарушен.' }),
+  demoReport(5, '2026-12-05', 3, ['01:30', '10:00', 8.5, 6], {
+    story: 'Доделал лабу, но поздно лёг. Придумал раздел с фото недели.', training: { done: true, what: 'отжимания', score: 5 },
+    reflection: { win: 'Лаба готова', wrong: 'Опять поздно лёг', learned: 'Фото помогают вспомнить неделю' },
+    thought: 'Хочу видеть неделю целиком.', systemReply: '[System] День 5 принят. Квест «Лаба» выполнен.' }),
+];
 
 export function createDemoState(now: number, withPenalty = false, level = 12): GameState {
   let n = 0;
@@ -67,6 +93,7 @@ export function createDemoState(now: number, withPenalty = false, level = 12): G
   }
   s = { ...s, skills: { ...s.skills, 'sk-pullups': { ...s.skills['sk-pullups'], currentLevel: 2, unlockedNotified: true }, 'sk-handstand': { ...s.skills['sk-handstand'], unlockedNotified: true } } };
   s = applyChanges(s, checkSkillUnlocks(s).changes);
+  s = { ...s, reports: Object.fromEntries(DEMO_REPORTS.map((r) => [r.day, r])) };
   if (withPenalty) {
     s = { ...s, penalties: { p1: { id: 'p1', forDay: addDays(today, -1), targetDay: today, issuedAt: now - 3600e3, severity: 'medium', score: 5,
       reasons: [{ refId: 'daily', title: 'Ежедневный квест не закрыт', points: 5 }], restrictions: ['Без YouTube'], activeUntil: now + 6 * 3600e3, status: 'active' } } };
@@ -78,7 +105,7 @@ const KEY = 'system-demo-state';
 
 export function createDemoRepo(p: DemoParams, now: number): Repo {
   let saved: GameState | null = null;
-  try { const raw = sessionStorage.getItem(KEY); saved = raw ? JSON.parse(raw) : null; } catch { /* storage unavailable */ }
+  try { const raw = sessionStorage.getItem(KEY); saved = raw ? withAllCollections(JSON.parse(raw)) : null; } catch { /* storage unavailable */ }
   const initial = saved ?? (p.fresh ? null : createDemoState(now, p.penalty, p.level));
   return createMemoryRepo(createMemoryStore(initial), (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } });
 }

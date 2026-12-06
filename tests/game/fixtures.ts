@@ -21,7 +21,7 @@ export function makeState(over: Partial<Profile> = {}): GameState {
     },
     ...over,
   };
-  return { profile, tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {}, skills: {}, penalties: {}, ledger: {}, learned: {} };
+  return { profile, tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {}, skills: {}, penalties: {}, ledger: {}, reports: {}, periods: {}, photos: {}, learned: {} };
 }
 
 export function makeCtx(now = T0, seed = 1): Ctx & { setNow(t: number): void } {

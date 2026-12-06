@@ -4,36 +4,17 @@
 //   ---
 //   text for a human (ignored)
 // A record that cannot be read is never dropped: it comes back as `invalid` with the raw text.
-import { RANKS, STATS, type DayKey, type Rank, type StatCode } from '../game/types';
+import { RANKS, STATS, type DayKey, type PeriodBody, type Rank, type ReportBody, type StatCode } from '../game/types';
 import { dayKeyOf } from '../game/time';
 import { TZ, type CalEvent } from '../calendar/sync';
 
+export type { PeriodBody, ReportBody } from '../game/types';
 export type SystemKind = 'quest' | 'report' | 'reply' | 'week' | 'month' | 'status';
 const KINDS: readonly SystemKind[] = ['quest', 'report', 'reply', 'week', 'month', 'status'];
 export const PROTOCOL_VERSION = 1;
 
 export interface QuestBody { stat: StatCode; rank: Rank; status: 'open' | 'done' | 'failed'; penalize?: boolean; checklist?: string[] }
-export interface ReportBody {
-  n: number;
-  date: DayKey;
-  writtenAt?: string;
-  backfill?: boolean;
-  sleep?: { bed: string; wake: string; hours: number; score: number };
-  scores: { wellbeing?: number; energy?: number; mood?: number | string; selfEsteem?: number; productivity?: number; total?: number };
-  story?: string;
-  training?: { done: boolean; what?: string; score?: number; comment?: string };
-  study?: { did?: string; debts?: string };
-  habits?: Record<string, unknown>;
-  reflection?: { win?: string; wrong?: string; learned?: string };
-  plansTomorrow?: string[];
-  thought?: string;
-  systemReply?: string;
-  marks?: Record<string, 'done' | 'failed'>;
-  habitsDone?: string[];
-  bonus?: { title: string; stat: StatCode; rank: Rank }[];
-}
 export interface ReplyBody { text: string }
-export interface PeriodBody { from: DayKey; to: DayKey; text: string; highlights?: string[] }
 
 interface Base { eventId: string; day: DayKey; title: string }
 export type SystemRecord =

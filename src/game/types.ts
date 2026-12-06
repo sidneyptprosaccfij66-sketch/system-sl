@@ -37,7 +37,8 @@ export interface Task {
   skillId?: string;
   recurringId?: string;
   ideaId?: string;
-  source: 'manual' | 'calendar';
+  /** 'system' — a quest Claude wrote into the «System» calendar (never exported back to «Quests»). */
+  source: 'manual' | 'calendar' | 'system';
   calendarId?: string;
   calendarEventId?: string;
   /** Signature of the last exported calendar event (to skip unchanged ones). */
@@ -63,7 +64,41 @@ export interface DayRecord {
   streaks?: Record<string, number>;
   /** Day count per counted habit (`Habit.target`). */
   counts?: Record<string, number>;
+  /** What closed the day: the evening report or the next-day 18:00 deadline. */
+  evaluatedBy?: 'report' | 'deadline';
 }
+
+/** Body of a `report` record from the «System» calendar (bridge spec §4.3). */
+export interface ReportBody {
+  n: number;
+  date: DayKey;
+  writtenAt?: string;
+  /** History (days 2–5): stored, but no awards, tasks or penalties. */
+  backfill?: boolean;
+  sleep?: { bed: string; wake: string; hours: number; score: number };
+  scores: { wellbeing?: number; energy?: number; mood?: number | string; selfEsteem?: number; productivity?: number; total?: number };
+  story?: string;
+  training?: { done: boolean; what?: string; score?: number; comment?: string };
+  study?: { did?: string; debts?: string };
+  habits?: Record<string, unknown>;
+  reflection?: { win?: string; wrong?: string; learned?: string };
+  plansTomorrow?: string[];
+  thought?: string;
+  systemReply?: string;
+  /** Quest event id → mark. */
+  marks?: Record<string, 'done' | 'failed'>;
+  habitsDone?: string[];
+  bonus?: { title: string; stat: StatCode; rank: Rank }[];
+}
+/** Body of a `week` / `month` record. */
+export interface PeriodBody { from: DayKey; to: DayKey; text: string; highlights?: string[] }
+
+/** A day's report as stored in the app (`reports/{day}`). Unreadable records keep `parseError` and `raw`. */
+export interface Report extends ReportBody { day: DayKey; sourceEventId: string; parseError?: string; raw?: string; reply?: string }
+/** `periods/{id}`: id is 'week-<monday>' or 'month-<YYYY-MM>'. */
+export interface PeriodSummary extends PeriodBody { id: string; sourceEventId: string }
+/** `photos/{id}`: a JPEG data URL, compressed on the device. */
+export interface Photo { id: string; day: DayKey; data: string; createdAt: number }
 
 export type LedgerKind = 'task' | 'habit' | 'daily_bonus' | 'streak' | 'skill' | 'penalty_loss' | 'revert';
 
@@ -136,6 +171,9 @@ export interface CalendarSettings {
   pendingDeletes?: string[];
   /** Imported events the owner deleted: never import them again. */
   dismissed?: string[];
+  /** The «System» calendar (bridge) and the app's status event in it. */
+  systemCalendarId?: string;
+  statusEventId?: string;
 }
 
 export interface Settings {

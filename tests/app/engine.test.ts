@@ -32,6 +32,27 @@ test('run(completeTask) persists the ledger entry and totals', async () => {
   assert.ok(seen.includes('QUEST_COMPLETED'));
 });
 
+test('the memory repo keeps reports, periods and photos through commit and load', async () => {
+  const store = createMemoryStore();
+  const e = createEngine(createMemoryRepo(store), opts(() => at(3, 12)));
+  await e.boot('Никита');
+  await e.run((s) => ({
+    changes: {
+      put: {
+        reports: [{ n: 2, date: '2026-11-02', day: '2026-11-02', scores: { total: 4 }, sourceEventId: 'r2' }],
+        periods: [{ id: 'month-2026-11', from: '2026-11-01', to: '2026-11-30', text: 'Ноябрь', sourceEventId: 'm11' }],
+        photos: [{ id: 'ph1', day: '2026-11-02', data: 'data:image/jpeg;base64,AA', createdAt: s.profile.createdAt }],
+      },
+      remove: {},
+    },
+    events: [],
+  }));
+  const loaded = await createMemoryRepo(store).load();
+  assert.equal(loaded!.reports['2026-11-02'].sourceEventId, 'r2');
+  assert.equal(loaded!.periods['month-2026-11'].text, 'Ноябрь');
+  assert.equal(loaded!.photos.ph1.day, '2026-11-02');
+});
+
 test('two devices opening after a missed day issue the penalty once', async () => {
   const store = createMemoryStore();
   const a = createEngine(createMemoryRepo(store), opts(() => at(3, 10)));
