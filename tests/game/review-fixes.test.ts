@@ -4,7 +4,6 @@ import { createTask, completeTask, updateTask, createHabit, deleteTask, Reschedu
 import { toggleHabit, streakLength } from '../../src/game/daily';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { planImport, type CalEvent } from '../../src/calendar/sync';
-import type { Penalty } from '../../src/game/types';
 import { makeCtx, makeState } from './fixtures';
 
 const run = (s: GameState, o: Outcome) => applyChanges(s, o.changes);
@@ -51,9 +50,9 @@ test('#7 a deleted calendar task is not imported again', () => {
   const ctx = makeCtx();
   let s = makeState();
   const ev: CalEvent = { id: 'e1', status: 'confirmed', summary: 'День рождения', start: { date: '2026-11-06' }, end: { date: '2026-11-07' } };
-  s = run(s, planImport(s, ctx, 'c', [ev], false));
+  s = run(s, planImport(s, ctx, 'c', [ev]));
   s = run(s, deleteTask(s, ctx, Object.keys(s.tasks)[0]));
-  s = run(s, planImport(s, ctx, 'c', [ev], false));
+  s = run(s, planImport(s, ctx, 'c', [ev]));
   assert.equal(Object.keys(s.tasks).length, 0);
 });
 
@@ -62,15 +61,14 @@ test('#8 end time must be after start time', () => {
   assert.throws(() => createTask(s, makeCtx(), { kind: 'task', title: 'X', stat: 'DIS', rank: 'D', dueDay: '2026-11-03', dueTime: '18:00', endTime: '17:00' }), /позже начала/);
 });
 
-test('#9 correcting a done task during a penalty keeps its original multiplier', () => {
+test('#9 correcting a task done for half the points long ago keeps the half', () => {
   const ctx = makeCtx(at(3, 12));
   let s = makeState();
   s = run(s, createTask(s, ctx, { kind: 'task', title: 'X', stat: 'INT', rank: 'A' }));
   const id = Object.keys(s.tasks)[0];
   s = run(s, completeTask(s, ctx, id));
-  const p: Penalty = { id: 'p', forDay: '2026-11-02', targetDay: '2026-11-03', issuedAt: 0, severity: 'medium', score: 5, reasons: [], restrictions: [], activeUntil: at(4, 0), status: 'active' };
-  s = { ...s, penalties: { p } };
+  const paid = s.tasks[id].ledgerId!;
+  s = { ...s, ledger: { [paid]: { ...s.ledger[paid], points: 4, xp: 40, multiplier: 0.5 } }, profile: { ...s.profile, totals: { xp: 40, stats: { ...s.profile.totals.stats, INT: 4 } } } };
   s = run(s, updateTask(s, ctx, id, { stat: 'MST' }));
-  assert.equal(s.profile.totals.stats.MST, 8);
-  assert.equal(s.profile.totals.xp, 80);
+  assert.deepEqual([s.profile.totals.stats.INT, s.profile.totals.stats.MST, s.profile.totals.xp], [0, 4, 40]);
 });

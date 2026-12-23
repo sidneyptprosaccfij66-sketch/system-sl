@@ -1,12 +1,10 @@
 // Shared pieces of the screens.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useEngine, useGame } from '../../app/store';
-import { servePenalty } from '../../game/evaluate';
 import { todayKey } from '../../game/state';
 import type { DayKey, Rank, Task } from '../../game/types';
 import { nowIndex, nowMinutes } from './nowTime';
-import { clock, dateTime, dayMonth, plusMinutes } from './format';
-import { penaltyDeadline } from '../../game/insights';
+import { plusMinutes } from './format';
 import { fillDelay, useTickFill } from '../fx/movement';
 import { WaterBar } from './SloshGauge';
 
@@ -78,26 +76,6 @@ export function focusTask(tasks: Record<string, Task>, day: DayKey, now: number)
   const open = Object.values(tasks).filter((t) => t.dueDay === day && t.dueTime && t.status === 'open')
     .sort((a, b) => a.dueTime!.localeCompare(b.dueTime!) || a.createdAt - b.createdAt);
   return open[nowIndex(open, now)];
-}
-
-/** Active penalties. The only solid red surface in the app. */
-export function PenaltyCard() {
-  const { s, engine } = useDay();
-  const now = engine.now();
-  const active = Object.values(s.penalties).filter((p) => p.status === 'active').sort((a, b) => a.activeUntil - b.activeUntil);
-  return <>{active.map((p) => {
-    const over = now >= p.activeUntil;
-    const until = p.activeUntil - now < 86400e3 ? clock(p.activeUntil) : dateTime(p.activeUntil);
-    return (
-      <section key={p.id} className="n-penalty" role="status" aria-label="Штраф">
-        <p>{over ? 'Срок штрафа вышел' : `Штраф до ${until}`}</p>
-        <h2>{p.restrictions.join(', ') || 'Без ограничений'}</h2>
-        <p>За {dayMonth(p.forDay)}: {p.reasons.map((r) => r.title.toLowerCase()).join(', ')}. Награды ×0,5, пока штраф не отбыт.</p>
-        {over && <p>Отметь до {dateTime(penaltyDeadline(p))}, иначе сгорит 20% прогресса уровня.</p>}
-        {over && <button onClick={() => void engine.run((st, c) => servePenalty(st, c, p.id))}>Штраф отбыт</button>}
-      </section>
-    );
-  })}</>;
 }
 
 export interface EditorTarget { task?: Task; kind: Task['kind'] }

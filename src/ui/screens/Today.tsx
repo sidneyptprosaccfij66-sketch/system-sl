@@ -9,7 +9,7 @@ import { CalendarSyncChip } from '../components/CalendarSection';
 import { longDateCap, plural, relDay } from '../components/format';
 import { useToggleTask } from '../components/useToggleTask';
 import { flyToStat } from '../fx/flyToStat';
-import { AddButton, Check, editTask, endOf, focusTask, Head, minutesOf, NEW_TASK, PenaltyCard, reward, Ticks, useDay, type Editing } from '../components/parts';
+import { AddButton, Check, editTask, endOf, focusTask, Head, minutesOf, NEW_TASK, reward, Ticks, useDay, type Editing } from '../components/parts';
 import { FocusCard } from '../components/FocusCard';
 import { Morning } from '../components/Morning';
 import { keepPlaces, leave, Num, rowIn, useLinger } from '../fx/movement';
@@ -105,13 +105,12 @@ export function TodayScreen() {
       <Head over={longDateCap(day) + (record?.sick ? ', больничный' : '')} title="Сегодня">
         <AddButton label="Новое задание" onClick={() => edit(NEW_TASK)} />
       </Head>
-      <PenaltyCard />
       <Morning tasks={review} onOpen={(t) => edit(editTask(t))} onKeep={(list, from) => void keepToday(list, from)} onMove={(t, from) => void putOff(t, from)} />
       <FocusCard task={focus} now={now} onOpen={(t) => edit(editTask(t))} onSwap={swap} />
 
       {overdue.length > 0 && <section className="card is-alert">
         <h2>Просрочено</h2>
-        <p className="n-dim">Штраф уже засчитан, но очки за выполнение начислятся.</p>
+        <p className="n-dim">Можно сделать и сейчас: очки начислятся полностью.</p>
         <ul className="n-rows">{overdue.map((t) => row(t, relDay(t.dueDay!, day).toLowerCase()))}</ul>
       </section>}
 
@@ -146,7 +145,7 @@ export function TodayScreen() {
 
       {!record?.sick && <div className="n-sick">
         <button className="btn is-quiet" disabled={!sickLeft} onClick={() => void engine.run((st, c) => markSick(st, c, day))}>Больничный сегодня</button>
-        <p className="n-small">Осталось в этом месяце: {sickLeft}. В больничный день штрафов нет.</p>
+        <p className="n-small">Осталось в этом месяце: {sickLeft}. Серии в этот день не прервутся.</p>
       </div>}
       {editing && <TaskForm target={editing} onClose={() => edit(null)} />}
     </main>

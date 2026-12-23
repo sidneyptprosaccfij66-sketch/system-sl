@@ -1,16 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RANK_POINTS, penaltyWeight } from '../../src/game/ranks';
+import { RANK_POINTS } from '../../src/game/ranks';
 import { levelFromXp, hunterRank, statLevel, statProgress, totalXpForLevel, xpToNext, pointsForStatLevel, playerProgress } from '../../src/game/levels';
 
 test('rank points match the spec table', () => {
   assert.deepEqual(RANK_POINTS, { E: 1, D: 2, C: 3, B: 5, A: 8, S: 13 });
-});
-
-test('penalty weights by rank', () => {
-  assert.equal(penaltyWeight('E'), 1); assert.equal(penaltyWeight('D'), 1);
-  assert.equal(penaltyWeight('C'), 2); assert.equal(penaltyWeight('B'), 2);
-  assert.equal(penaltyWeight('A'), 4); assert.equal(penaltyWeight('S'), 4);
 });
 
 test('xp curve', () => {

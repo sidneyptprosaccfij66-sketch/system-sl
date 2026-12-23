@@ -1,19 +1,7 @@
-// Starting content: restrictions, starter skill library, settings and a fresh game (spec §6.4, §7).
-import { STATS, type Restriction, type Settings, type Skill, type StatCode } from './types';
+// Starting content: starter skill library, settings and a fresh game (spec §6.4, §7).
+import { STATS, type Settings, type Skill, type StatCode } from './types';
 import type { GameState } from './state';
 import { dayKeyOf } from './time';
-
-export const DEFAULT_RESTRICTIONS: Restriction[] = [
-  { id: 'r-youtube', text: 'Без YouTube', enabled: true },
-  { id: 'r-music', text: 'Без музыки и подкастов', enabled: true },
-  { id: 'r-shorts', text: 'Без коротких видео (Reels, Shorts, TikTok)', enabled: true },
-  { id: 'r-series', text: 'Без аниме и сериалов', enabled: true },
-  { id: 'r-games', text: 'Без игр', enabled: true },
-  { id: 'r-social', text: 'Без соцсетей, кроме переписки', enabled: true },
-  { id: 'r-gray', text: 'Телефон в чёрно-белом режиме', enabled: true },
-  { id: 'r-headphones', text: 'Без наушников', enabled: true },
-  { id: 'r-confess', text: 'Написать другу, что провалил задание', enabled: false },
-];
 
 const skill = (id: string, name: string, stat: StatCode, unlockLevel: number, levels: string[]): Skill =>
   ({ id, name, stat, unlockLevel, levels: levels.map((title) => ({ title })), currentLevel: 0, unlockedNotified: false });
@@ -33,7 +21,6 @@ export function defaultSettings(): Settings {
   return {
     timezone: 'Europe/Moscow',
     dayEndHour: 0,
-    restrictions: DEFAULT_RESTRICTIONS.map((r) => ({ ...r })),
     sickDaysPerMonth: 2,
     sound: false,
     calendar: { connected: false, imports: [] },
@@ -47,6 +34,6 @@ export function newGameState(name: string, now: number): GameState {
     profile: { name, createdAt: now, firstDay: dayKeyOf(now, settings.timezone, settings.dayEndHour), totals: { xp: 0, stats }, settings },
     tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {},
     skills: Object.fromEntries(STARTER_SKILLS.map((k) => [k.id, { ...k, levels: k.levels.map((l) => ({ ...l })) }])),
-    penalties: {}, ledger: {}, reports: {}, periods: {}, photos: {}, learned: {},
+    ledger: {}, reports: {}, periods: {}, photos: {}, learned: {},
   };
 }

@@ -14,14 +14,14 @@ import type { DayRecord, Photo, Report } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
-export interface DemoParams { demo: boolean; fresh: boolean; penalty: boolean; now?: number; level?: number }
+export interface DemoParams { demo: boolean; fresh: boolean; now?: number; level?: number }
 
 export function readDemoParams(search: string): DemoParams {
   const q = new URLSearchParams(search);
   const nowStr = q.get('now');
   const now = nowStr ? Date.parse(nowStr) : NaN;
   const level = Number(q.get('level'));
-  const p: DemoParams = { demo: q.get('demo') === '1', fresh: q.get('fresh') === '1', penalty: q.get('penalty') === '1', now: Number.isFinite(now) ? now : undefined };
+  const p: DemoParams = { demo: q.get('demo') === '1', fresh: q.get('fresh') === '1', now: Number.isFinite(now) ? now : undefined };
   if (Number.isInteger(level) && level >= 1 && level <= 120) p.level = level;
   return p;
 }
@@ -57,7 +57,7 @@ export const DEMO_REPORTS: Report[] = [
     thought: 'Хочу видеть неделю целиком.', systemReply: '[System] День 5 принят. Квест «Лаба» выполнен.' }),
 ];
 
-export function createDemoState(now: number, withPenalty = false, level = 12): GameState {
+export function createDemoState(now: number, level = 12): GameState {
   let n = 0;
   const ctx: Ctx = { now: now - 60_000, newId: () => `demo${++n}`, rng: () => 0.3 };
   let s: GS = newGameState('Никита', now - 30 * 86400e3);
@@ -81,7 +81,7 @@ export function createDemoState(now: number, withPenalty = false, level = 12): G
   for (let i = 0; i < 3; i++) run(stepHabitCount(s, ctx, habitIds[4], today, 1));
   const tasks: Parameters<typeof createTask>[2][] = [
     { kind: 'task', title: 'Лаба по ИСиТ: отчёт и защита', stat: 'INT', rank: 'C', dueDay: today, dueTime: '10:00', endTime: '11:30' },
-    { kind: 'task', title: 'Пара: Управление данными', stat: 'INT', rank: 'D', dueDay: today, dueTime: '12:00', endTime: '13:30', source: 'calendar', penalize: false, calendarId: 'demo-cal', calendarEventId: 'ev1' },
+    { kind: 'task', title: 'Пара: Управление данными', stat: 'INT', rank: 'D', dueDay: today, dueTime: '12:00', endTime: '13:30', source: 'calendar', calendarId: 'demo-cal', calendarEventId: 'ev1' },
     { kind: 'task', title: 'Тренировка: ноги и спина', stat: 'STR', rank: 'B', dueDay: today, dueTime: '18:00', endTime: '19:30' },
     { kind: 'task', title: 'Позвонить родителям', stat: 'CHA', rank: 'E', dueDay: today, dueTime: '20:00', endTime: '20:20' },
     { kind: 'task', title: 'Разобрать стол и вынести мусор', stat: 'DIS', rank: 'D', dueDay: today },
@@ -99,10 +99,6 @@ export function createDemoState(now: number, withPenalty = false, level = 12): G
   s = { ...s, skills: { ...s.skills, 'sk-pullups': { ...s.skills['sk-pullups'], currentLevel: 2, unlockedNotified: true }, 'sk-handstand': { ...s.skills['sk-handstand'], unlockedNotified: true } } };
   s = applyChanges(s, checkSkillUnlocks(s).changes);
   s = { ...s, reports: Object.fromEntries(DEMO_REPORTS.map((r) => [r.day, r])), photos: Object.fromEntries(DEMO_PHOTOS.map((p) => [p.id, p])) };
-  if (withPenalty) {
-    s = { ...s, penalties: { p1: { id: 'p1', forDay: addDays(today, -1), targetDay: today, issuedAt: now - 3600e3, severity: 'medium', score: 5,
-      reasons: [{ refId: 'daily', title: 'Ежедневный квест не закрыт', points: 5 }], restrictions: ['Без YouTube'], activeUntil: now + 6 * 3600e3, status: 'active' } } };
-  }
   return s;
 }
 
@@ -111,6 +107,6 @@ const KEY = 'system-demo-state';
 export function createDemoRepo(p: DemoParams, now: number): Repo {
   let saved: GameState | null = null;
   try { const raw = sessionStorage.getItem(KEY); saved = raw ? withAllCollections(JSON.parse(raw)) : null; } catch { /* storage unavailable */ }
-  const initial = saved ?? (p.fresh ? null : createDemoState(now, p.penalty, p.level));
+  const initial = saved ?? (p.fresh ? null : createDemoState(now, p.level));
   return createMemoryRepo(createMemoryStore(initial), (s) => { try { sessionStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } });
 }

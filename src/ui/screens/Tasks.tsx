@@ -12,7 +12,7 @@ type Tab = 'all' | 'upcoming' | 'nodate' | 'quests' | 'done';
 const TABS: Option<Tab>[] = [{ value: 'all', label: 'Все' }, { value: 'upcoming', label: 'Скоро' }, { value: 'nodate', label: 'Без даты' }, { value: 'quests', label: 'Квесты' }, { value: 'done', label: 'Готово' }];
 const EMPTY: Record<Tab, string> = {
   all: 'Впереди ничего нет. Добавь задание или квест кнопкой «+».', upcoming: 'На следующие дни ничего нет. Добавь задание и выбери дату.',
-  nodate: 'Здесь будут дела без срока — за них не штрафуют.', quests: 'Квестов пока нет. Сюжетный квест — большая цель из шагов.',
+  nodate: 'Здесь будут дела без срока.', quests: 'Квестов пока нет. Сюжетный квест — большая цель из шагов.',
   done: 'Выполненные задания появятся здесь.',
 };
 

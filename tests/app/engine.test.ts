@@ -53,7 +53,7 @@ test('the memory repo keeps reports, periods and photos through commit and load'
   assert.equal(loaded!.photos.ph1.day, '2026-11-02');
 });
 
-test('two devices opening after a missed day issue the penalty once', async () => {
+test('two devices opening after a missed day close it once', async () => {
   const store = createMemoryStore();
   const a = createEngine(createMemoryRepo(store), opts(() => at(3, 10)));
   await a.boot('Никита');
@@ -61,8 +61,8 @@ test('two devices opening after a missed day issue the penalty once', async () =
   const phone = createEngine(createMemoryRepo(store), opts(() => at(4, 18)));
   const pc = createEngine(createMemoryRepo(store), opts(() => at(4, 18)));
   await Promise.all([phone.start(), pc.start()]);
-  assert.equal(Object.keys(store.state!.penalties).length, 1);
-  assert.equal(Object.keys(pc.getState()!.penalties).length, 1);
+  assert.equal(store.state!.days['2026-11-03'].evaluated, true);
+  assert.deepEqual([phone, pc].map((e) => e.getState()!.profile.lastEvaluatedDay), ['2026-11-03', '2026-11-03']);
 });
 
 test('a failed save rolls the state back and reports an error', async () => {

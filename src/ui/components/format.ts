@@ -48,10 +48,6 @@ export function relDay(day: DayKey, today: DayKey): string {
   return longDate(day);
 }
 
-export function clock(at: number, tz = 'Europe/Moscow'): string {
-  return new Intl.DateTimeFormat('ru-RU', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(at));
-}
-
 export function dateTime(at: number, tz = 'Europe/Moscow'): string {
   return new Intl.DateTimeFormat('ru-RU', { timeZone: tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(at));
 }

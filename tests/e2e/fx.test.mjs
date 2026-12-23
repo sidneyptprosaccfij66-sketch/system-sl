@@ -25,12 +25,7 @@ test('level up waits for «Продолжить», then the new rank is shown', 
   await rank.waitFor({ state: 'detached' });
 }));
 
-for (const reducedMotion of ['no-preference', 'reduce']) {
-  test(`a penalty takes the whole screen (motion: ${reducedMotion})`, () => withApp('&penalty=1', async ({ page }) => {
-    await pushEvents(page, { type: 'PENALTY', penaltyId: 'p1' });
-    const scene = page.getByRole('dialog', { name: 'Штраф' });
-    await scene.getByText('Без YouTube').waitFor();
-    await scene.getByRole('button', { name: 'Принято' }).click();
-    await scene.waitFor({ state: 'detached' });
-  }, { reducedMotion }));
-}
+test('reduced motion: level up shows the new level at once', () => withApp('', async ({ page }) => {
+  await pushEvents(page, { type: 'LEVEL_UP', from: 19, to: 20 });
+  await page.getByRole('dialog', { name: 'Новый уровень 20' }).getByRole('button', { name: 'Продолжить' }).click();
+}, { reducedMotion: 'reduce' }));

@@ -7,7 +7,7 @@ import { addDays, dayKeyOf } from '../game/time';
 import { hunterRank, playerProgress, statLevel } from '../game/levels';
 import { STATS, type StatCode } from '../game/types';
 import { formatSystemDescription } from '../bridge/protocol';
-import { dateTime, plusMinutes } from '../ui/components/format';
+import { plusMinutes } from '../ui/components/format';
 
 export const TZ = 'Europe/Moscow';
 
@@ -33,9 +33,7 @@ export function statusEventBody(s: GameState, now: number): EventBody {
   const xp = s.profile.totals.xp;
   const p = playerProgress(xp);
   const stats = Object.fromEntries(STATS.map((st) => [st, statLevel(s.profile.totals.stats[st])])) as Record<StatCode, number>;
-  const activePenalties = Object.values(s.penalties).filter((x) => x.status === 'active')
-    .map((x) => `${x.restrictions.length ? x.restrictions.join(', ') : 'Penalty Zone'} — до ${dateTime(x.activeUntil)} (за ${x.forDay})`);
-  const body = { level: p.level, xp, xpToNext: p.needed - p.into, rank: hunterRank(p.level), stats, activePenalties, updatedAt: new Date(now).toISOString() };
+  const body = { level: p.level, xp, xpToNext: p.needed - p.into, rank: hunterRank(p.level), stats, activePenalties: [], updatedAt: new Date(now).toISOString() };
   const today = dayKeyOf(now, TZ, 0);
   const human = `Уровень ${p.level}, ранг ${body.rank}, ${xp} XP (до следующего уровня ${body.xpToNext}). Обновляет приложение THE SYSTEM.`;
   return { summary: '📊 Status', description: formatSystemDescription('status', body, human), start: { date: today }, end: { date: addDays(today, 1) } };
@@ -89,7 +87,7 @@ export function eventWhen(ev: CalEvent): Pick<Task, 'dueDay' | 'dueTime' | 'endT
   return { dueDay: dayKeyOf(s, TZ, 0), dueTime: hhmm(s), endTime: hhmm(e) };
 }
 
-export function planImport(s: GameState, ctx: Ctx, calendarId: string, events: CalEvent[], penalize: boolean): Outcome {
+export function planImport(s: GameState, ctx: Ctx, calendarId: string, events: CalEvent[]): Outcome {
   let cur = s;
   let acc = emptyOutcome();
   const step = (o: Outcome) => { cur = applyChanges(cur, o.changes); acc = mergeOutcomes(acc, o); };
@@ -115,7 +113,7 @@ export function planImport(s: GameState, ctx: Ctx, calendarId: string, events: C
     }
     step(createTask(cur, ctx, {
       kind: 'task', title, stat: suggestStat(title, cur.learned, 'INT'), rank: 'D', ...w,
-      source: 'calendar', calendarId, calendarEventId: ev.id, penalize,
+      source: 'calendar', calendarId, calendarEventId: ev.id,
     }));
   }
   return acc;

@@ -27,7 +27,6 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
   const [habit, setHabit] = useState('');
   const [habitStat, setHabitStat] = useState<StatCode | null>(null);
   const [habitTimes, setHabitTimes] = useState(1);
-  const [restriction, setRestriction] = useState('');
   const [name, setName] = useState(s.profile.name);
   const lite = useLite();
   const habits = Object.values(s.habits).sort((a, b) => a.order - b.order);
@@ -72,34 +71,13 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
       </section>
 
       <section className="panel">
-        <div className="panel-body">
-          <h2>Наказания</h2>
-          <p className="quest-sub">Из включённых система выбирает случайно. Без еды, сна и боли — это принцип.</p>
-          {st.restrictions.map((r) => (
-            <div key={r.id} className="switch-row">
-              <span>{r.text}</span>
-              <Switch checked={r.enabled} label={r.text} onChange={(v) => void setSettings({ restrictions: st.restrictions.map((x) => (x.id === r.id ? { ...x, enabled: v } : x)) })} />
-            </div>
-          ))}
-          <form className="qa-row" style={{ marginTop: 14 }} onSubmit={async (e) => {
-            e.preventDefault();
-            if (!restriction.trim()) return;
-            if (await setSettings({ restrictions: [...st.restrictions, { id: `r-${Date.now().toString(36)}`, text: restriction.trim(), enabled: true }] })) setRestriction('');
-          }}>
-            <input className="input" style={{ flex: 1 }} aria-label="Своё ограничение" placeholder="Своё ограничение" value={restriction} onChange={(e) => setRestriction(e.target.value)} />
-            <button className="btn" type="submit">Добавить</button>
-          </form>
-        </div>
-      </section>
-
-      <section className="panel">
         <div className="panel-body qa">
-          <Field label="Конец дня (по Москве): в это время подводятся итоги и выдаются штрафы">
+          <Field label="Конец дня (по Москве): после него начинается новый день">
             <select className="select" value={st.dayEndHour} onChange={(e) => void setSettings({ dayEndHour: Number(e.target.value) })}>
               {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}
             </select>
           </Field>
-          <p className="hint">Больничных в этом месяце осталось: {Math.max(0, sickLeft)} из {st.sickDaysPerMonth}. Взять — на экране «Сегодня».</p>
+          <p className="hint">Больничных в этом месяце осталось: {Math.max(0, sickLeft)} из {st.sickDaysPerMonth}. Взять — на экране «Сегодня»: серии в этот день не прервутся.</p>
           <div className="switch-row"><span>Звук</span><Switch checked={st.sound} label="Звук" onChange={(v) => void setSettings({ sound: v })} /></div>
           <div className="switch-row"><span>Облегчённая графика</span><Switch checked={lite} label="Облегчённая графика" onChange={setLite} /></div>
           <p className="hint">Только на этом устройстве: белые блоки вместо стекла, без размытия. Для слабых телефонов и экономии батареи.</p>

@@ -63,7 +63,7 @@ export async function runSync(engine: Engine, api: CalendarApi): Promise<string[
   for (const imp of engine.getState()!.profile.settings.calendar.imports) {
     await attempt(imp.name, async () => {
       const events = await api.listEvents(imp.calendarId, timeMin, timeMax);
-      await engine.run((s, c) => planImport(s, c, imp.calendarId, events, imp.penalize));
+      await engine.run((s, c) => planImport(s, c, imp.calendarId, events));
     });
   }
   await attempt('System', async () => {
@@ -73,7 +73,7 @@ export async function runSync(engine: Engine, api: CalendarApi): Promise<string[
     const to = new Date(localTime(addDays(today, SYSTEM_FUTURE_DAYS + 1), '00:00', TZ)).toISOString();
     const events = await api.listEvents(systemId, from, to);
     await engine.run((s, c) => planSystemImport(s, c, systemId, events));
-    await engine.tick(); // a report that just arrived closes its day (and may issue the penalty)
+    await engine.tick(); // a report that just arrived closes its day
     await publishStatus(engine, api, systemId);
   });
   await saveCalendar(engine, { lastSyncAt: now });

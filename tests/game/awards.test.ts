@@ -1,13 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { award, revert, toOutcome } from '../../src/game/awards';
-import { applyChanges, emptyChanges, isPenaltyZone } from '../../src/game/state';
-import type { Penalty } from '../../src/game/types';
+import { applyChanges, emptyChanges } from '../../src/game/state';
 import { makeCtx, makeState, withTotals, T0 } from './fixtures';
 
-const activePenalty: Penalty = { id: 'p1', forDay: '2026-11-02', targetDay: '2026-11-03', issuedAt: T0 - 1000, severity: 'medium', score: 5, reasons: [], restrictions: [], activeUntil: T0 + 3600e3, status: 'active' };
-
-test('C task without penalty: 3 points, 30 xp', () => {
+test('C task: 3 points, 30 xp', () => {
   const s = makeState();
   const r = award(s, makeCtx(), { kind: 'task', stat: 'STR', basePoints: 3, refId: 't1' });
   assert.equal(r.entry.points, 3); assert.equal(r.entry.xp, 30); assert.equal(r.entry.multiplier, 1);
@@ -15,13 +12,10 @@ test('C task without penalty: 3 points, 30 xp', () => {
   assert.equal(r.entry.day, '2026-11-03');
 });
 
-test('under penalty: C gives 1 point / 15 xp, S gives 6 / 65', () => {
-  const s = { ...makeState(), penalties: { p1: activePenalty } };
-  assert.ok(isPenaltyZone(s, T0));
-  const c = award(s, makeCtx(), { kind: 'task', stat: 'STR', basePoints: 3, refId: 't1' });
-  assert.equal(c.entry.points, 1); assert.equal(c.entry.xp, 15); assert.equal(c.entry.multiplier, 0.5);
-  const sr = award(s, makeCtx(), { kind: 'task', stat: 'STR', basePoints: 13, refId: 't2' });
-  assert.equal(sr.entry.points, 6); assert.equal(sr.entry.xp, 65);
+test('a penalty left in the saved game from before is not counted', () => {
+  const s = { ...makeState(), penalties: { p1: { id: 'p1', status: 'active' } } };
+  const r = award(s, makeCtx(), { kind: 'task', stat: 'STR', basePoints: 3, refId: 't1' });
+  assert.deepEqual([r.entry.points, r.entry.xp, r.entry.multiplier], [3, 30, 1]);
 });
 
 test('crossing 100 xp emits LEVEL_UP 1→2', () => {
@@ -60,7 +54,7 @@ test('applyChanges does not mutate its input', () => {
   const s0 = makeState();
   const frozen = JSON.stringify(s0);
   const c = emptyChanges();
-  c.put.tasks = [{ id: 'x', kind: 'task', title: 'a', stat: 'DIS', rank: 'E', points: 1, status: 'open', source: 'manual', penalize: true, createdAt: T0 }];
+  c.put.tasks = [{ id: 'x', kind: 'task', title: 'a', stat: 'DIS', rank: 'E', points: 1, status: 'open', source: 'manual', createdAt: T0 }];
   const s1 = applyChanges(s0, c);
   assert.equal(JSON.stringify(s0), frozen);
   assert.equal(s1.tasks.x.title, 'a');

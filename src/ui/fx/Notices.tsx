@@ -1,12 +1,12 @@
 // Short messages of the interface itself, with an action: «Вернуть» after a deletion, a reminder.
 // Game events have their own queue in the engine and go first (Fx.tsx).
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { dateTime, plural } from '../components/format';
+import { plural } from '../components/format';
 import { useRoute } from '../shell/router';
-import { penaltyDeadline, reminders } from '../../game/insights';
+import { reminders } from '../../game/insights';
 import { useDay } from '../components/parts';
 
-export interface Notice { id: string; small: string; text: string; action?: { label: string; run: () => void; /** Not offered on this screen: it leads there. */ to?: string }; danger?: boolean }
+export interface Notice { id: string; small: string; text: string; action?: { label: string; run: () => void; /** Not offered on this screen: it leads there. */ to?: string } }
 const NOTICE_MS = 6000; // enough to read it and reach the button
 
 let queue: Notice[] = [];
@@ -30,26 +30,23 @@ export function NoticeToast({ notice }: { notice: Notice }) {
     return () => { clearTimeout(timer); left.current = Math.max(1500, left.current - (Date.now() - began)); };
   }, [held]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={notice.danger ? 'n-toast is-danger' : 'n-toast'} onPointerMove={() => hold(true)} onPointerLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}>
+    <div className="n-toast" onPointerMove={() => hold(true)} onPointerLeave={() => hold(false)} onFocus={() => hold(true)} onBlur={() => hold(false)}>
       <span role="status"><small>{notice.small}</small><b>{notice.text}</b></span>
       {action && <button onClick={() => { close(); action.run(); }}>{action.label}</button>}
     </div>
   );
 }
 
-/** Reminds while the app is open: a task is about to start, a finished penalty waits for its mark. */
+/** Reminds while the app is open: a task is about to start. */
 export function Reminders() {
   const { s, engine } = useDay();
-  const route = useRoute();
   const now = engine.now();
-  const due = reminders(s, now).filter((r) => !seen.has(r.id) && !(r.kind === 'penalty' && (route === 'today' || route === 'status'))); // there the red card says it
+  const due = reminders(s, now).filter((r) => !seen.has(r.id));
   useEffect(() => {
     if (!due.length) return;
     due.forEach((r) => seen.add(r.id));
     const open = { label: 'Открыть', to: 'today', run: () => { location.hash = '#/today'; } };
-    set([...queue, ...due.map((r): Notice => (r.kind === 'task'
-      ? { id: r.id, small: `Через ${r.minutes} ${plural(r.minutes, ['минуту', 'минуты', 'минут'])}`, text: r.task.title, action: open }
-      : { id: r.id, small: `Отметь до ${dateTime(penaltyDeadline(r.penalty))}`, text: 'Срок штрафа вышел', danger: true, action: open }))]);
+    set([...queue, ...due.map((r): Notice => ({ id: r.id, small: `Через ${r.minutes} ${plural(r.minutes, ['минуту', 'минуты', 'минут'])}`, text: r.task.title, action: open }))]);
   }, [due.map((r) => r.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

@@ -35,15 +35,14 @@ test('a new quest becomes a System task; the same event again changes nothing', 
   const [t] = sys(a.s);
   assert.equal(t.title, 'Лаба по ИСиТ');
   assert.deepEqual([t.stat, t.rank, t.points, t.dueDay, t.dueTime, t.endTime], ['INT', 'C', 3, D, '10:00', '11:30']);
-  assert.deepEqual([t.calendarId, t.calendarEventId, t.status, t.penalize], [CAL, 'q1', 'open', true]);
+  assert.deepEqual([t.calendarId, t.calendarEventId, t.status], [CAL, 'q1', 'open']);
   assert.ok(isEmpty(planSystemImport(a.s, ctx, CAL, [quest('q1', { stat: 'INT', rank: 'C', status: 'open' })])));
 });
 
-test('a quest keeps its checklist and penalize flag; a renamed open quest is updated', () => {
+test('a quest keeps its checklist (an old «penalize» flag does no harm); a renamed open quest is updated', () => {
   const ctx = makeCtx(NIGHT);
   const a = run(makeState(), [quest('q1', { stat: 'DIS', rank: 'E', status: 'open', penalize: false, checklist: ['пол', 'стол'] })], ctx);
   const [t] = sys(a.s);
-  assert.equal(t.penalize, false);
   assert.deepEqual(t.checklist?.map((c) => [c.text, c.done]), [['пол', false], ['стол', false]]);
   const b = run(a.s, [quest('q1', { stat: 'DIS', rank: 'E', status: 'open' }, { summary: 'Уборка 15 минут', start: { date: D }, end: { date: '2026-11-04' } })], ctx);
   const [u] = sys(b.s);
@@ -97,7 +96,7 @@ test('a failed mark never undoes a task done in the app; an open one is left for
   const b = run(s1, [report({ marks: { q1: 'failed', q2: 'failed' } })], ctx);
   assert.equal(b.s.tasks[t1.id].status, 'done');
   assert.equal(b.s.profile.totals.xp, 30);
-  assert.equal(sys(b.s).find((t) => t.calendarEventId === 'q2')!.status, 'open'); // the day close fails it with the penalty
+  assert.equal(sys(b.s).find((t) => t.calendarEventId === 'q2')!.status, 'open'); // the day close fails it
 });
 
 test('marks for unknown quests are ignored without an error', () => {

@@ -4,7 +4,7 @@
 // - report → reports[day]; its marks, habitsDone and bonus go through the normal game actions,
 //            so XP is counted by the app's engine only. A task counts as done if it was ticked in the app
 //            OR in the report; a report never undoes a tick. A `failed` mark leaves an open task for the
-//            day close, which fails it and adds it to the penalty;
+//            day close, which fails it;
 // - reply  → attached to reports[day].reply; week / month → periods;
 // - invalid → reports[day] with parseError and the raw text, unless a readable report for that day exists.
 // Importing the same events again changes nothing.
@@ -13,7 +13,6 @@ import { eventWhen } from '../calendar/sync';
 import { applyChanges, emptyChanges, emptyOutcome, GameError, mergeOutcomes, type Ctx, type GameState, type Outcome } from '../game/state';
 import { completeTask, createTask } from '../game/actions';
 import { activeHabits, toggleHabit } from '../game/daily';
-import { rescoreClosedDay } from '../game/evaluate';
 import { RANK_POINTS } from '../game/ranks';
 import type { PeriodSummary, Report, Task } from '../game/types';
 import { parseSystemEvent, type SystemRecord } from './protocol';
@@ -69,10 +68,10 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
         if (!existing) {
           step(createTask(cur, ctx, {
             kind: 'task', title, stat: b.stat, rank: b.rank, ...w, source: 'system', calendarId, calendarEventId: r.eventId, calendarWhen: whenKey(w),
-            penalize: b.penalize ?? true, checklist: b.checklist?.map((text, i) => ({ id: `c${i + 1}`, text, done: false })),
+            checklist: b.checklist?.map((text, i) => ({ id: `c${i + 1}`, text, done: false })),
           }));
         } else if (existing.status === 'open') {
-          const next: Task = { ...existing, title, stat: b.stat, rank: b.rank, points: RANK_POINTS[b.rank], penalize: b.penalize ?? true, calendarWhen: whenKey(w) };
+          const next: Task = { ...existing, title, stat: b.stat, rank: b.rank, points: RANK_POINTS[b.rank], calendarWhen: whenKey(w) };
           if (!movedInApp(existing, w)) {
             Object.assign(next, w);
             if (!w.dueTime) { delete next.dueTime; delete next.endTime; }
@@ -90,7 +89,7 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
         if (b.backfill) break;
         for (const [eventId, mark] of Object.entries(b.marks ?? {})) {
           if (mark === 'done') complete(taskByEvent(eventId, false));
-          // 'failed': an open task stays open until the day close fails it (with the penalty); a done one stays done.
+          // 'failed': an open task stays open until the day close fails it; a done one stays done.
         }
         const wanted = new Set((b.habitsDone ?? []).map((h) => h.trim().toLowerCase()));
         for (const h of activeHabits(cur)) {
@@ -100,10 +99,9 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
         for (const bonus of b.bonus ?? []) {
           const id = bonusId(r.eventId, bonus.title);
           if (taskByEvent(id) || dismissed.has(id)) continue;
-          step(createTask(cur, ctx, { kind: 'task', title: bonus.title, stat: bonus.stat, rank: bonus.rank, dueDay: r.day, source: 'system', calendarId, calendarEventId: id, penalize: false }));
+          step(createTask(cur, ctx, { kind: 'task', title: bonus.title, stat: bonus.stat, rank: bonus.rank, dueDay: r.day, source: 'system', calendarId, calendarEventId: id }));
           complete(taskByEvent(id));
         }
-        step(rescoreClosedDay(cur, ctx, r.day)); // a late report for a day already closed by the deadline
         break;
       }
       case 'invalid': {

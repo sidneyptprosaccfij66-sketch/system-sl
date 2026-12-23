@@ -45,7 +45,6 @@ export interface Task {
   calendarSig?: string;
   /** Where the event of a System quest stood at the last sync. While it stands there, a day chosen in the app is kept. */
   calendarWhen?: string;
-  penalize: boolean;
   createdAt: number;
   completedAt?: number;
   ledgerId?: string;
@@ -77,7 +76,7 @@ export interface ReportBody {
   n: number;
   date: DayKey;
   writtenAt?: string;
-  /** History (days 2–5): stored, but no awards, tasks or penalties. */
+  /** History (days 2–5): stored, but no awards or tasks. */
   backfill?: boolean;
   sleep?: { bed: string; wake: string; hours: number; score: number };
   scores: { wellbeing?: number; energy?: number; mood?: number | string; selfEsteem?: number; productivity?: number; total?: number };
@@ -104,6 +103,7 @@ export interface PeriodSummary extends PeriodBody { id: string; sourceEventId: s
 /** `photos/{id}`: a JPEG data URL, compressed on the device. */
 export interface Photo { id: string; day: DayKey; data: string; createdAt: number }
 
+/** `penalty_loss` and the multiplier 0.5 are only in old entries: the game had penalties once. */
 export type LedgerKind = 'task' | 'habit' | 'daily_bonus' | 'streak' | 'skill' | 'penalty_loss' | 'revert';
 
 export interface LedgerEntry {
@@ -120,24 +120,6 @@ export interface LedgerEntry {
 }
 
 export interface Totals { xp: number; stats: Record<StatCode, number> }
-
-export interface Restriction { id: string; text: string; enabled: boolean }
-
-export type Severity = 'light' | 'medium' | 'heavy';
-
-export interface Penalty {
-  id: string;
-  forDay: DayKey;
-  targetDay: DayKey;
-  issuedAt: number;
-  severity: Severity;
-  score: number;
-  reasons: { refId: string; title: string; points: number }[];
-  restrictions: string[];
-  activeUntil: number;
-  status: 'active' | 'served' | 'failed';
-  resolvedAt?: number;
-}
 
 export interface SkillLevel { title: string }
 
@@ -170,7 +152,7 @@ export interface Idea { id: string; tags: string[]; title: string; hours?: numbe
 export interface CalendarSettings {
   connected: boolean;
   questsCalendarId?: string;
-  imports: { calendarId: string; name: string; penalize: boolean }[];
+  imports: { calendarId: string; name: string }[];
   lastSyncAt?: number;
   pendingDeletes?: string[];
   /** Imported events the owner deleted: never import them again. */
@@ -183,7 +165,6 @@ export interface CalendarSettings {
 export interface Settings {
   timezone: string;
   dayEndHour: number;
-  restrictions: Restriction[];
   sickDaysPerMonth: number;
   sound: boolean;
   calendar: CalendarSettings;
@@ -207,8 +188,6 @@ export type GameEvent =
   | { type: 'STAT_LEVEL_UP'; stat: StatCode; from: number; to: number }
   | { type: 'DAILY_QUEST_COMPLETED' }
   | { type: 'STREAK'; habitTitle: string; days: number; stat: StatCode; points: number }
-  | { type: 'PENALTY'; penaltyId: string }
-  | { type: 'PENALTY_FAILED'; penaltyId: string }
   | { type: 'NEW_SKILL_AVAILABLE'; skillId: string }
   | { type: 'SKILL_LEVEL_UP'; skillId: string; level: number }
   | { type: 'ERROR'; message: string };

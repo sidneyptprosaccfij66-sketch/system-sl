@@ -12,7 +12,7 @@ test('one failing calendar call does not stop the rest of the sync', async () =>
   let n = 0;
   const e = createEngine(createMemoryRepo(createMemoryStore()), { clock: () => Date.UTC(2026, 10, 3, 9), rng: () => 0.5, newId: () => `i${++n}` });
   await e.boot('Никита');
-  await e.run((s, c) => updateProfile(s, c, { settings: { calendar: { connected: true, questsCalendarId: 'q', systemCalendarId: 'sys', imports: [{ calendarId: 'uni', name: 'Пары', penalize: false }] } } }));
+  await e.run((s, c) => updateProfile(s, c, { settings: { calendar: { connected: true, questsCalendarId: 'q', systemCalendarId: 'sys', imports: [{ calendarId: 'uni', name: 'Пары' }] } } }));
   await e.run((s, c) => createTask(s, c, { kind: 'task', title: 'Плохое', stat: 'DIS', rank: 'D', dueDay: '2026-11-03' }));
   await e.run((s, c) => createTask(s, c, { kind: 'task', title: 'Хорошее', stat: 'DIS', rank: 'D', dueDay: '2026-11-04' }));
   const inserted: string[] = [];
@@ -97,7 +97,6 @@ test('a report that arrives at night closes its day during the sync', async () =
   const s = e.getState()!;
   assert.equal(s.days['2026-12-06'].evaluatedBy, 'report');
   assert.equal(Object.values(s.tasks).find((t) => t.calendarEventId === 'q1')!.status, 'failed');
-  assert.equal(Object.values(s.penalties).length, 1);
 });
 
 test('the status event is inserted, then patched, and moves to the new day', async () => {

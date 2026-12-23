@@ -1,5 +1,5 @@
 // Game state container, change sets and helpers shared by all actions.
-import type { DayRecord, GameEvent, Habit, Idea, LedgerEntry, Learned, Penalty, PeriodSummary, Photo, Profile, RecurringTemplate, Report, Skill, Task, DayKey } from './types';
+import type { DayRecord, GameEvent, Habit, Idea, LedgerEntry, Learned, PeriodSummary, Photo, Profile, RecurringTemplate, Report, Skill, Task, DayKey } from './types';
 import { dayKeyOf } from './time';
 
 export interface GameState {
@@ -10,7 +10,6 @@ export interface GameState {
   recurring: Record<string, RecurringTemplate>;
   ideas: Record<string, Idea>;
   skills: Record<string, Skill>;
-  penalties: Record<string, Penalty>;
   ledger: Record<string, LedgerEntry>;
   /** Evening reports from the «System» calendar, keyed by day. */
   reports: Record<DayKey, Report>;
@@ -21,7 +20,7 @@ export interface GameState {
 }
 
 export type Collection = Exclude<keyof GameState, 'profile' | 'learned'>;
-export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'penalties', 'ledger', 'reports', 'periods', 'photos'];
+export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'ledger', 'reports', 'periods', 'photos'];
 type Item<C extends Collection> = GameState[C][string];
 
 export interface Changes {
@@ -93,8 +92,6 @@ export function chain(s: GameState, ...steps: ((s: GameState) => Outcome)[]): Ou
   }
   return acc;
 }
-
-export const isPenaltyZone = (s: GameState, _now: number): boolean => Object.values(s.penalties).some((p) => p.status === 'active');
 
 export const todayKey = (s: GameState, now: number): DayKey => dayKeyOf(now, s.profile.settings.timezone, s.profile.settings.dayEndHour);
 

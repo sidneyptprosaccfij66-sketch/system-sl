@@ -61,15 +61,11 @@ test('practice counts finished tasks of the skill', () => {
   assert.deepEqual(practice(s, 'en'), { count: 3, last: '2026-12-04' });
   assert.deepEqual(practice(s, 'other'), { count: 0, last: undefined });
 });
-test('reminders: ten minutes before a task, and while a penalty waits for its mark', () => {
+test('reminders: ten minutes before a task', () => {
   const s = demo();
   assert.deepEqual(reminders(s, at('17:49')), []);
-  assert.deepEqual(reminders(s, at('17:50')).map((r) => r.kind === 'task' && [r.task.title.slice(0, 10), r.minutes]), [['Тренировка', 10]]);
+  assert.deepEqual(reminders(s, at('17:50')).map((r) => [r.task.title.slice(0, 10), r.minutes]), [['Тренировка', 10]]);
   assert.deepEqual(reminders(s, at('18:00')), []);
-  const p = createDemoState(at('08:30'), true), until = p.penalties.p1.activeUntil;
-  assert.equal(reminders(p, until - 1).filter((r) => r.kind === 'penalty').length, 0);
-  assert.equal(reminders(p, until).filter((r) => r.kind === 'penalty').length, 1);
-  assert.equal(reminders(p, until + 48 * 3600e3).filter((r) => r.kind === 'penalty').length, 0);
 });
 test('points by stat keep the order and include what was taken back', () => {
   const s = demo(), e = { at: 0, day: '2026-12-06', kind: 'task' as const, xp: 0, multiplier: 1 as const };

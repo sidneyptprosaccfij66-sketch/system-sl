@@ -35,10 +35,20 @@ test('no habits → hint to add them', () => withApp('&fresh=1', async ({ page }
   await today.getByText('Добавь привычки в Настройках').waitFor();
 }));
 
-test('an active penalty is on Status and Today', () => withApp('&penalty=1', async ({ page }) => {
-  await page.getByRole('heading', { name: 'Без YouTube' }).waitFor();
-  await nav(page, 'Сегодня');
-  await page.getByRole('heading', { name: 'Без YouTube' }).waitFor();
+test('an overdue task can still be done for its points; nothing in the app speaks of penalties', () => withApp('', async ({ page }) => {
+  await editSaved(page, "const t = Object.values(s.tasks).find((x) => x.title === 'Позвонить родителям'); t.dueDay = '2026-11-02'; t.status = 'failed'; s.penalties = { p1: { id: 'p1', status: 'active', restrictions: ['Без YouTube'], reasons: [], activeUntil: 0 } };");
+  const today = await nav(page, 'Сегодня');
+  const card = today.locator('.is-alert');
+  await card.getByText('Просрочено').waitFor();
+  const before = (await saved(page)).profile.totals.xp;
+  await card.getByRole('checkbox', { name: 'Позвонить родителям' }).click();
+  await waitWindow(page, 'QUEST COMPLETED');
+  assert.equal((await saved(page)).profile.totals.xp, before + 10);
+  for (const hash of ['status', 'today', 'tasks', 'reports', 'skills', 'more', 'more/bank', 'more/journal', 'more/settings']) {
+    await page.evaluate((h) => { location.hash = '#/' + h; }, hash);
+    await page.locator(`[data-section="${hash}"]`).waitFor();
+    assert.doesNotMatch(await page.locator('body').innerText(), /штраф|наказани|без youtube/i, hash);
+  }
 }));
 
 test('water: buttons of 44 px or more, the tank is a slider for the keyboard', () => withApp('', async ({ page }) => {

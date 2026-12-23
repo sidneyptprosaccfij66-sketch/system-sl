@@ -12,7 +12,6 @@ test('create C task gets 3 points; 99 points clamps to 50; empty title rejected'
   const o = createTask(s, ctx, { kind: 'task', title: 'Лаба', stat: 'INT', rank: 'C' });
   assert.equal(o.changes.put.tasks![0].points, 3);
   assert.equal(o.changes.put.tasks![0].status, 'open');
-  assert.equal(o.changes.put.tasks![0].penalize, true);
   const big = createTask(s, ctx, { kind: 'task', title: 'X', stat: 'INT', rank: 'S', points: 99 });
   assert.equal(big.changes.put.tasks![0].points, 50);
   assert.throws(() => createTask(s, ctx, { kind: 'task', title: '   ', stat: 'INT', rank: 'C' }));

@@ -16,7 +16,7 @@ export type SystemKind = 'quest' | 'report' | 'reply' | 'week' | 'month' | 'stat
 const KINDS: readonly SystemKind[] = ['quest', 'report', 'reply', 'week', 'month', 'status'];
 export const PROTOCOL_VERSION = 1;
 
-export interface QuestBody { stat: StatCode; rank: Rank; status: 'open' | 'done' | 'failed'; penalize?: boolean; checklist?: string[] }
+export interface QuestBody { stat: StatCode; rank: Rank; status: 'open' | 'done' | 'failed'; /** Accepted and ignored: the game has no penalties. */ penalize?: boolean; checklist?: string[] }
 export interface ReplyBody { text: string }
 
 interface Base { eventId: string; day: DayKey; title: string }

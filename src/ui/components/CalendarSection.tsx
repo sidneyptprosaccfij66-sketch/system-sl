@@ -59,10 +59,9 @@ export function CalendarSection({ demo }: { demo: boolean }) {
                   const imp = cal.imports.find((i) => i.calendarId === c.id);
                   return (
                     <div key={c.id} className="switch-row">
-                      <span>{c.summary}{imp && <span className="row-sub">штрафовать за пропуск: {imp.penalize ? 'да' : 'нет'}</span>}</span>
-                      {imp && <Switch checked={imp.penalize} label={`Штрафовать: ${c.summary}`} onChange={(v) => void setImports(cal.imports.map((i) => (i.calendarId === c.id ? { ...i, penalize: v } : i)))} />}
+                      <span>{c.summary}</span>
                       <Switch checked={Boolean(imp)} label={`Импортировать: ${c.summary}`}
-                        onChange={(v) => void setImports(v ? [...cal.imports, { calendarId: c.id, name: c.summary, penalize: false }] : cal.imports.filter((i) => i.calendarId !== c.id))} />
+                        onChange={(v) => void setImports(v ? [...cal.imports, { calendarId: c.id, name: c.summary }] : cal.imports.filter((i) => i.calendarId !== c.id))} />
                     </div>
                   );
                 })}

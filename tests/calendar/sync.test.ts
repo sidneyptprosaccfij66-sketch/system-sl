@@ -17,9 +17,8 @@ test('System quests are never exported to «Quests»', () => {
   assert.deepEqual(planExport(s), []);
 });
 
-test('the status event carries level, XP, rank, stats and active penalties for today', () => {
+test('the status event carries level, XP, rank and stats for today', () => {
   let s = withTotals(makeState(), 2800, { STR: 9, INT: 14 }); // level 10, rank D
-  s = { ...s, penalties: { p1: { id: 'p1', forDay: '2026-11-02', targetDay: '2026-11-03', issuedAt: 0, severity: 'medium', score: 5, reasons: [], restrictions: ['Без YouTube'], activeUntil: Date.UTC(2026, 10, 3, 21), status: 'active' } } };
   const ev = statusEventBody(s, Date.UTC(2026, 10, 3, 9));
   assert.equal(ev.summary, '📊 Status');
   assert.deepEqual([ev.start, ev.end], [{ date: '2026-11-03' }, { date: '2026-11-04' }]);
@@ -31,8 +30,7 @@ test('the status event carries level, XP, rank, stats and active penalties for t
   assert.equal(b.xp, 2800);
   assert.equal(b.xpToNext, playerProgress(2800).needed - playerProgress(2800).into);
   assert.deepEqual(b.stats, { STR: statLevel(9), VIT: 1, INT: statLevel(14), MST: 1, DIS: 1, CHA: 1 });
-  assert.equal((b.activePenalties as string[]).length, 1);
-  assert.match((b.activePenalties as string[])[0], /Без YouTube/);
+  assert.deepEqual(b.activePenalties, []); // the bridge format has this field
   assert.equal(b.updatedAt, '2026-11-03T09:00:00.000Z');
 });
 
@@ -66,38 +64,38 @@ test('export plan: insert new, patch changed, skip unchanged, ✅ after completi
 
 const ev = (p: Partial<CalEvent>): CalEvent => ({ id: 'e1', status: 'confirmed', summary: 'Пара: Базы данных', start: { dateTime: '2026-11-04T12:00:00+03:00' }, end: { dateTime: '2026-11-04T13:30:00+03:00' }, ...p });
 
-test('import: calendar event becomes an INT task without penalty; no duplicates; updates and cancellations', () => {
+test('import: calendar event becomes an INT task; no duplicates; updates and cancellations', () => {
   const ctx = makeCtx();
   let s = makeState();
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({})], false));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({})]));
   let t = Object.values(s.tasks);
   assert.equal(t.length, 1);
-  assert.equal(t[0].stat, 'INT'); assert.equal(t[0].rank, 'D'); assert.equal(t[0].penalize, false);
+  assert.equal(t[0].stat, 'INT'); assert.equal(t[0].rank, 'D');
   assert.equal(t[0].source, 'calendar');
   assert.equal(t[0].dueDay, '2026-11-04'); assert.equal(t[0].dueTime, '12:00'); assert.equal(t[0].endTime, '13:30');
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({})], false));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({})]));
   assert.equal(Object.values(s.tasks).length, 1);
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({ summary: 'Пара: БД (перенос)', start: { dateTime: '2026-11-04T14:00:00+03:00' }, end: { dateTime: '2026-11-04T15:30:00+03:00' } })], false));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({ summary: 'Пара: БД (перенос)', start: { dateTime: '2026-11-04T14:00:00+03:00' }, end: { dateTime: '2026-11-04T15:30:00+03:00' } })]));
   t = Object.values(s.tasks);
   assert.equal(t[0].title, 'Пара: БД (перенос)'); assert.equal(t[0].dueTime, '14:00');
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({ status: 'cancelled' })], false));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({ status: 'cancelled' })]));
   assert.equal(Object.values(s.tasks).length, 0);
 });
 
 test('import never touches a completed task', () => {
   const ctx = makeCtx();
   let s = makeState();
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({})], true));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({})]));
   const id = Object.keys(s.tasks)[0];
   s = run(s, completeTask(s, ctx, id));
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({ status: 'cancelled' })], true));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({ status: 'cancelled' })]));
   assert.equal(s.tasks[id].status, 'done');
 });
 
 test('all-day imported event has no time', () => {
   const ctx = makeCtx();
   let s = makeState();
-  s = run(s, planImport(s, ctx, 'cal-1', [ev({ start: { date: '2026-11-06' }, end: { date: '2026-11-07' }, summary: 'День рождения мамы' })], false));
+  s = run(s, planImport(s, ctx, 'cal-1', [ev({ start: { date: '2026-11-06' }, end: { date: '2026-11-07' }, summary: 'День рождения мамы' })]));
   const t = Object.values(s.tasks)[0];
   assert.equal(t.dueDay, '2026-11-06'); assert.equal(t.dueTime, undefined); assert.equal(t.stat, 'CHA');
 });

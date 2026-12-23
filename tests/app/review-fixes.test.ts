@@ -17,7 +17,7 @@ test('#1 two overlapping ticks on one engine evaluate a missed day once', async 
   await e.run((s, c) => createHabit(s, c, { title: 'Отжимания', stat: 'STR' }));
   now = at(4, 18);
   await Promise.all([e.tick(), e.tick()]);
-  assert.equal(Object.keys(store.state!.penalties).length, 1);
+  assert.equal(store.state!.profile.lastEvaluatedDay, '2026-11-03');
 });
 
 test('#2 a stale device does not erase another device\'s totals or habit checks', async () => {

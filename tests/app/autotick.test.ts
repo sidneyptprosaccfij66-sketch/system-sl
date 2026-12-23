@@ -19,11 +19,9 @@ test('midnight does not close the day; 18:00 next day (no report) closes it once
     now = Date.UTC(2026, 10, 3, 21, 0, 2); // 00:00:02 MSK: the evening report may still come
     mock.timers.tick(65_000);
     await settle();
-    assert.equal(Object.keys(store.state!.penalties).length, 0);
     assert.equal(store.state!.days['2026-11-03']?.evaluated ?? false, false);
     now = Date.UTC(2026, 10, 4, 15, 0, 2); // 2026-11-04 18:00:02 MSK
     for (let i = 0; i < 20; i++) { mock.timers.tick(3_600_000); await settle(); }
-    assert.equal(Object.keys(store.state!.penalties).length, 1);
     assert.equal(store.state!.days['2026-11-03'].evaluatedBy, 'deadline');
     stop();
   } finally {

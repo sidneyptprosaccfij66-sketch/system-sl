@@ -12,16 +12,11 @@ export function makeState(over: Partial<Profile> = {}): GameState {
     totals: { xp: 0, stats },
     settings: {
       timezone: 'Europe/Moscow', dayEndHour: 0, sickDaysPerMonth: 2, sound: false,
-      restrictions: [
-        { id: 'r1', text: 'Без YouTube', enabled: true },
-        { id: 'r2', text: 'Без музыки', enabled: true },
-        { id: 'r3', text: 'Без игр', enabled: true },
-      ],
       calendar: { connected: false, imports: [] },
     },
     ...over,
   };
-  return { profile, tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {}, skills: {}, penalties: {}, ledger: {}, reports: {}, periods: {}, photos: {}, learned: {} };
+  return { profile, tasks: {}, habits: {}, days: {}, recurring: {}, ideas: {}, skills: {}, ledger: {}, reports: {}, periods: {}, photos: {}, learned: {} };
 }
 
 export function makeCtx(now = T0, seed = 1): Ctx & { setNow(t: number): void } {

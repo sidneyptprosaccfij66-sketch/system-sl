@@ -11,7 +11,7 @@ export class MainQuestLimitError extends GameError { constructor() { super('MAIN
 export class NotFoundError extends GameError { constructor(what: string) { super('NOT_FOUND', `${what} не найдено`); } }
 
 export type TaskInput = Pick<Task, 'kind' | 'title' | 'stat' | 'rank'> &
-  Partial<Pick<Task, 'points' | 'questType' | 'dueDay' | 'dueTime' | 'endTime' | 'checklist' | 'victory' | 'note' | 'skillId' | 'recurringId' | 'ideaId' | 'source' | 'penalize' | 'calendarId' | 'calendarEventId' | 'calendarWhen'>>;
+  Partial<Pick<Task, 'points' | 'questType' | 'dueDay' | 'dueTime' | 'endTime' | 'checklist' | 'victory' | 'note' | 'skillId' | 'recurringId' | 'ideaId' | 'source' | 'calendarId' | 'calendarEventId' | 'calendarWhen'>>;
 
 const put = (tasks: Task[]): Outcome => { const c = emptyChanges(); c.put.tasks = tasks; return { changes: c, events: [] }; };
 const getTask = (s: GameState, id: string): Task => { const t = s.tasks[id]; if (!t) throw new NotFoundError('Задание'); return t; };
@@ -26,7 +26,7 @@ export function createTask(s: GameState, ctx: Ctx, input: TaskInput): Outcome {
   if (!title) throw new GameError('EMPTY_TITLE', 'Напиши, что нужно сделать');
   checkTimes(input);
   if (input.kind === 'quest' && input.questType === 'main' && activeMainQuests(s) >= 3) throw new MainQuestLimitError();
-  const { points, source, penalize, ...rest } = input;
+  const { points, source, ...rest } = input;
   const task: Task = {
     ...rest,
     id: ctx.newId(),
@@ -34,7 +34,6 @@ export function createTask(s: GameState, ctx: Ctx, input: TaskInput): Outcome {
     points: clampPoints(points ?? RANK_POINTS[input.rank]),
     status: 'open',
     source: source ?? 'manual',
-    penalize: penalize ?? true,
     createdAt: ctx.now,
   };
   if (task.kind === 'quest' && !task.questType) task.questType = 'side';

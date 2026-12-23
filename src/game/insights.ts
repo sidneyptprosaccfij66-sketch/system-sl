@@ -1,10 +1,9 @@
 // What the screens tell about the game: the morning review, reminders, practice of skills, links in reports.
 import { canReschedule } from './actions';
-import { PENALTY_GRACE_MS } from './evaluate';
 import { isReadable } from './reportStats';
 import { type GameState, todayKey } from './state';
 import { addDays, dayKeyOf, localTime } from './time';
-import { type DayKey, type Penalty, type Report, STATS, type StatCode, type Task } from './types';
+import { type DayKey, type Report, STATS, type StatCode, type Task } from './types';
 
 const zone = (s: GameState) => s.profile.settings.timezone;
 const isToday = (s: GameState, at: number, now: number) => dayKeyOf(at, zone(s), s.profile.settings.dayEndHour) === todayKey(s, now);
@@ -26,18 +25,14 @@ export function practice(s: GameState, skillId: string): { count: number; last?:
 }
 
 export const SOON_MIN = 10;
-export type Reminder = { id: string } & ({ kind: 'task'; task: Task; minutes: number } | { kind: 'penalty'; penalty: Penalty });
-/** The moment after which an unmarked penalty burns a part of the level. */
-export const penaltyDeadline = (p: Penalty) => p.activeUntil + PENALTY_GRACE_MS;
+export interface Reminder { id: string; task: Task; minutes: number }
 export function reminders(s: GameState, now: number): Reminder[] {
   const day = todayKey(s, now);
-  const soon = Object.values(s.tasks).flatMap((task): Reminder[] => {
+  return Object.values(s.tasks).flatMap((task): Reminder[] => {
     if (task.status !== 'open' || task.dueDay !== day || !task.dueTime) return [];
     const minutes = Math.ceil((localTime(day, task.dueTime, zone(s)) - now) / 60e3);
-    return minutes > 0 && minutes <= SOON_MIN ? [{ id: `${task.id}@${day}T${task.dueTime}`, kind: 'task', task, minutes }] : [];
-  });
-  const over = Object.values(s.penalties).filter((p) => p.status === 'active' && now >= p.activeUntil && now < penaltyDeadline(p));
-  return [...over.map((penalty): Reminder => ({ id: penalty.id, kind: 'penalty', penalty })), ...soon.sort((a, b) => a.id.localeCompare(b.id))];
+    return minutes > 0 && minutes <= SOON_MIN ? [{ id: `${task.id}@${day}T${task.dueTime}`, task, minutes }] : [];
+  }).sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** Points of each stat earned from `from` to `to`; what was taken back is subtracted. */

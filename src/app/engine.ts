@@ -1,7 +1,7 @@
 // Runs game actions: applies outcomes optimistically, persists them, and feeds events to the UI.
 import { type Ctx, type GameState, type Outcome, GameError, applyChanges, chain, todayKey } from '../game/state';
 import { addDays, dayEnd } from '../game/time';
-import { PENALTY_GRACE_MS, canCloseDay, dayDeadline } from '../game/evaluate';
+import { canCloseDay, dayDeadline } from '../game/evaluate';
 import { newGameState } from '../game/defaults';
 import { evaluatePending } from '../game/evaluate';
 import { generateRecurring } from '../game/recurring';
@@ -41,13 +41,12 @@ export function createEngine(repo: Repo, opts: EngineOpts): Engine {
   let unsubscribeRepo: (() => void) | null = null;
   let tickInFlight: Promise<void> | null = null;
 
-  /** True when the next past day can be closed (report in or deadline passed) or an active penalty has run out its 48 h. */
+  /** True when the next past day can be closed (report in or deadline passed). */
   function needsEvaluation(s: GameState, now: number): boolean {
     const today = todayKey(s, now);
     const last = s.profile.lastEvaluatedDay ?? addDays(s.profile.firstDay, -1);
     const next = addDays(last, 1);
-    if (next < today && canCloseDay(s, next, now)) return true;
-    return Object.values(s.penalties).some((p) => p.status === 'active' && now >= p.activeUntil + PENALTY_GRACE_MS);
+    return next < today && canCloseDay(s, next, now);
   }
 
   async function runTick(): Promise<void> {

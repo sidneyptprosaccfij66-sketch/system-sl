@@ -3,7 +3,7 @@ import { hunterRank, playerProgress, RANK_FROM, statProgress } from '../../game/
 import { addDays } from '../../game/time';
 import { RANKS, STATS, STAT_NAMES, type Rank } from '../../game/types';
 import { dayOfMonth, longDateCap, plural, weekStart } from '../components/format';
-import { Chevron, Head, PenaltyCard, tickFills, Ticks, useDay } from '../components/parts';
+import { Chevron, Head, tickFills, Ticks, useDay } from '../components/parts';
 import { Num, order } from '../fx/movement';
 
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -26,7 +26,6 @@ export function StatusScreen() {
   return (
     <main className="n-page is-status" aria-label="Статус">
       <Head over={longDateCap(day)} title={`Привет, ${s.profile.name}`} />
-      <PenaltyCard />
 
       <section className="card n-hero" aria-label={`Уровень ${xp.level}, ранг ${hunterRank(xp.level)}`}>
         <div className="n-between n-dim"><span>Уровень</span><span>Ранг</span></div>

@@ -59,9 +59,6 @@
 .n-focus.is-done .n-live { color: var(--text); }
 .n-focus.is-done .n-elapsed span { background: var(--text); }
 
-.n-penalty { background: var(--accent); color: white; border-radius: 24px; padding: 20px; font-size: var(--n-2); }
-.n-penalty h2 { margin: 2px 0 8px; }
-.n-penalty button { width: 100%; min-height: 48px; margin-top: 16px; border-radius: 16px; background: white; color: var(--accent-text); font-weight: 600; font-size: var(--n-3); }
 .is-alert h2 { color: var(--accent-text); }
 
 /* Rows */
@@ -103,7 +100,7 @@ button.n-open { min-height: 44px; }
 .n-rank:is([data-rank=A], [data-rank=S]) { background: var(--text); border-color: var(--text); color: white; }
 .n-sick { text-align: center; }
 
-/* A choice at the end of a row: the morning review, a served penalty */
+/* A choice at the end of a row: the morning review */
 .n-picks { flex: none; display: flex; gap: 6px; }
 .n-picks button { min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--bg); font-size: var(--n-2); font-weight: 600; letter-spacing: -.01em; }
 .n-morning .n-actions { margin-top: 20px; }
@@ -224,10 +221,6 @@ div.n-toast { padding-right: 8px; }
 .n-roll span:first-child { animation: n-out .7s .25s var(--ease) both; }
 @keyframes n-in { from { transform: translateY(100%); } }
 @keyframes n-out { to { transform: translateY(-100%); } }
-.n-scene.is-danger, .n-scene.is-danger p { background: var(--accent); color: white; }
-.n-scene.is-danger button { background: white; color: var(--accent-text); }
-.n-scene .n-scene-title { font-size: 48px; font-weight: 600; line-height: 1.05; letter-spacing: -.05em; margin: 16vh 0 16px; }
-.n-scene.is-danger button:focus-visible { outline-color: white; }
 
 /* Glass cards. Text on them and on the paper behind keeps a contrast of 4.5:1 or more. */
 .n-lenses { position: absolute; width: 0; height: 0; pointer-events: none; }

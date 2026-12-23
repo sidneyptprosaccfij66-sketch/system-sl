@@ -1,9 +1,8 @@
-// Game events: a short toast above the menu; Level Up, Rank Up and a penalty take the whole screen.
+// Game events: a short toast above the menu; Level Up and Rank Up take the whole screen.
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useEngine, useGame } from '../../app/store';
 import { playerProgress, totalXpForLevel } from '../../game/levels';
-import type { GameEvent, Penalty } from '../../game/types';
-import { dateTime } from '../components/format';
+import type { GameEvent } from '../../game/types';
 import { buzz } from './haptics';
 import { playSfx } from './sound';
 import { NoticeToast, useNotice } from './Notices';
@@ -11,7 +10,6 @@ import { tickFills, Ticks } from '../components/parts';
 import { rankHint } from '../screens/Status';
 
 const TOAST_MS = 2400, ERROR_MS = 3500;
-const SEVERITY = { light: 'Лёгкий штраф', medium: 'Средний штраф', heavy: 'Тяжёлый штраф' } as const;
 
 interface View { title: string; lines: string[]; reward?: string; danger?: boolean }
 function describe(e: GameEvent, skillName: (id: string) => string): View | null {
@@ -22,7 +20,6 @@ function describe(e: GameEvent, skillName: (id: string) => string): View | null 
     case 'STREAK': return { title: 'STREAK', lines: [`${e.habitTitle}: ${e.days} дней подряд`], reward: `+${e.points} ${e.stat}` };
     case 'NEW_SKILL_AVAILABLE': return { title: 'NEW SKILL AVAILABLE', lines: [skillName(e.skillId), 'Навык открыт — посмотри испытание'] };
     case 'SKILL_LEVEL_UP': return { title: 'SKILL LEVEL UP', lines: [`${skillName(e.skillId)}: Lv ${e.level}`] };
-    case 'PENALTY_FAILED': return { title: 'PENALTY FAILED', lines: ['Штраф не отбыт за 48 часов', 'Прогресс характеристик −20%'], danger: true };
     case 'ERROR': return { title: 'ERROR', lines: [e.message], danger: true };
     default: return null;
   }
@@ -37,7 +34,7 @@ export function Fx() {
   useEffect(() => {
     if (!event) return;
     if (event.type === 'LEVEL_UP' || event.type === 'RANK_UP') { playSfx('levelup'); buzz([30, 40, 60]); }
-    else if (event.type === 'PENALTY' || event.type === 'PENALTY_FAILED' || event.type === 'ERROR') { playSfx('penalty'); buzz([80, 60, 80]); }
+    else if (event.type === 'ERROR') { playSfx('error'); buzz([80, 60, 80]); }
     else if (event.type === 'QUEST_COMPLETED') { playSfx('complete'); buzz(18); }
     else playSfx('window');
   }, [head?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -48,7 +45,6 @@ export function Fx() {
       <h2>Rank up</h2><Roll from={event.from} to={event.to} /><p>Был ранг {event.from}, теперь {event.to}</p>
     </Scene>
   );
-  if (event.type === 'PENALTY') return <PenaltyScene key={head.id} penalty={s.penalties[event.penaltyId]} onDone={events.next} />;
   return <Toast key={head.id} event={event} onDone={events.next} />;
 }
 
@@ -66,7 +62,7 @@ function Toast({ event, onDone }: { event: GameEvent; onDone: () => void }) {
   );
 }
 
-function Scene({ label, action, danger, onDone, children }: { label: string; action: string; danger?: boolean; onDone: () => void; children: ReactNode }) {
+function Scene({ label, action, onDone, children }: { label: string; action: string; onDone: () => void; children: ReactNode }) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     button.current?.focus({ preventScroll: true });
@@ -75,7 +71,7 @@ function Scene({ label, action, danger, onDone, children }: { label: string; act
     return () => removeEventListener('keydown', onKey);
   }, [onDone]);
   return (
-    <div className={danger ? 'n-scene is-danger' : 'n-scene'} role="dialog" aria-modal="true" aria-label={label}>
+    <div className="n-scene" role="dialog" aria-modal="true" aria-label={label}>
       <div>{children}<button ref={button} onClick={onDone}>{action}</button></div>
     </div>
   );
@@ -97,19 +93,6 @@ function LevelUp({ from, level, totalXp, onDone }: { from: number; level: number
         <Ticks fills={tickFills(p.into, p.needed)} className="is-tall" />
         <p>{p.into.toLocaleString('ru-RU')} / {p.needed.toLocaleString('ru-RU')} XP до уровня {p.level + 1}</p>
       </div>
-    </Scene>
-  );
-}
-
-function PenaltyScene({ penalty, onDone }: { penalty?: Penalty; onDone: () => void }) {
-  useEffect(() => { if (!penalty) onDone(); }, [penalty, onDone]);
-  if (!penalty) return null;
-  return (
-    <Scene label="Штраф" action="Принято" danger onDone={onDone}>
-      <h2>Penalty</h2>
-      <p className="n-scene-title">{penalty.restrictions.join(', ') || 'Без ограничений'}</p>
-      <p>До {dateTime(penalty.activeUntil)}. Пока штраф не отбыт, все награды ×0,5.</p>
-      <div className="n-scene-foot"><p><b>{SEVERITY[penalty.severity]}</b></p>{penalty.reasons.map((r) => <p key={r.refId}>{r.title}</p>)}</div>
     </Scene>
   );
 }

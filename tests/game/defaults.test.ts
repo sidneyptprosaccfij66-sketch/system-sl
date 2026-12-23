@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_RESTRICTIONS, STARTER_SKILLS, newGameState } from '../../src/game/defaults';
+import { STARTER_SKILLS, newGameState } from '../../src/game/defaults';
 import { STATS } from '../../src/game/types';
 import { T0 } from './fixtures';
 
@@ -15,12 +15,6 @@ test('new game state starts at zero on the current Moscow day', () => {
   assert.equal(s.profile.settings.sound, false);
   assert.deepEqual(s.habits, {});
   assert.equal(Object.keys(s.skills).length, STARTER_SKILLS.length);
-});
-
-test('default restrictions: 9 items, "написать другу" disabled', () => {
-  assert.equal(DEFAULT_RESTRICTIONS.length, 9);
-  assert.equal(DEFAULT_RESTRICTIONS.filter((r) => !r.enabled).length, 1);
-  assert.match(DEFAULT_RESTRICTIONS.find((r) => !r.enabled)!.text, /другу/);
 });
 
 test('starter skills: 8, handstand unlocks at STR 5 with 5 trials', () => {

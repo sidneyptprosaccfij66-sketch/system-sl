@@ -40,15 +40,14 @@ test('a habit can count several times a day: new with a count, and an existing o
   assert.equal(await today.getByRole('checkbox', { name: '20 страниц книги' }).count(), 0);
 }));
 
-test('restriction switches persist after reload',() => withApp('', async ({ page }) => {
-  const more = await openMore(page);
-  await more.getByRole('link', { name: /Настройки/ }).click();
-  const sw = page.getByRole('switch', { name: 'Без YouTube' });
-  await sw.click();
-  assert.equal(await sw.getAttribute('aria-checked'), 'false');
+test('a switch in the settings persists after reload', () => withApp('', async ({ page }) => {
+  await page.evaluate(() => { location.hash = '#/more/settings'; });
+  const habit = page.getByRole('switch', { name: 'Привычка: 50 отжиманий' });
+  await habit.click();
+  await page.waitForFunction(() => sessionStorage.getItem('system-demo-state'));
   await page.reload();
-  await page.locator('[data-app-ready]').waitFor();
-  assert.equal(await page.getByRole('switch', { name: 'Без YouTube' }).getAttribute('aria-checked'), 'false');
+  await habit.waitFor();
+  assert.equal(await habit.getAttribute('aria-checked'), 'false');
 }));
 
 test('journal lists a completed task', () => withApp('', async ({ page }) => {
