@@ -78,7 +78,8 @@ export interface ReportBody {
   writtenAt?: string;
   /** History (days 2–5): stored, but no awards or tasks. */
   backfill?: boolean;
-  sleep?: { bed: string; wake: string; hours: number; score: number };
+  /** A day filled in later may have only the mark: no times, `hours` missing or null. */
+  sleep?: { bed?: string; wake?: string; hours?: number | null; score: number };
   scores: { wellbeing?: number; energy?: number; mood?: number | string; selfEsteem?: number; productivity?: number; total?: number };
   story?: string;
   training?: { done: boolean; what?: string; score?: number; comment?: string };

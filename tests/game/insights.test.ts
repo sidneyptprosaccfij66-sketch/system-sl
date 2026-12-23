@@ -98,3 +98,17 @@ test('noise is not a link', () => {
   for (let i = 0; i < 200; i++) found += links(reports(40, () => 1 + Math.floor(random() * 10)), '2026-12-06').found.length;
   assert.ok(found <= 4, `${found} of 200`);
 });
+test('a report with a sleep mark but no hours takes no side in the «8 часов сна» link', () => {
+  const build = (extra: number) => {
+    const s = demo();
+    const rs = Array.from({ length: 30 + extra }, (_, i) => {
+      const day = addDays('2026-12-06', -i), slept = i % 2 === 0;
+      return [day, i < 30
+        ? { n: 1, date: day, day, sourceEventId: day, sleep: { bed: '00:00', wake: '08:00', hours: slept ? 8.5 : 6.5, score: 5 }, scores: { energy: slept ? 7 : 4 } }
+        : { n: 1, date: day, day, sourceEventId: day, sleep: { hours: null, score: 3 }, scores: { energy: 10 } }];
+    });
+    return links({ ...s, reports: Object.fromEntries(rs) }, '2026-12-06').found;
+  };
+  assert.equal(build(0).length, 1);
+  assert.deepEqual(build(20), build(0));
+});

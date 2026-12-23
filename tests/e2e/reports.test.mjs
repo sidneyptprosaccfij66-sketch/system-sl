@@ -167,3 +167,13 @@ test('a real finger spins the orbit and does not open a photo; a vertical swipe 
   await swipe(r.x + 150, r.y + 40, 0, 150);
   await page.waitForFunction((y) => scrollY < y - 50, top);
 }, { hasTouch: true }));
+
+test('a sleep mark without hours: the mark is shown, the row with times is not', () => withApp(DEC6, async ({ page }) => {
+  await editSaved(page, "s.reports['2026-12-05'].sleep = { bed: '?', wake: '?', hours: null, score: 7 };");
+  const sec = await nav(page, 'Отчёты');
+  await tab(sec, 'День');
+  const mark = sec.locator('.n-marks > div', { hasText: 'Сон' });
+  await mark.waitFor();
+  assert.match(await mark.innerText(), /7/);
+  assert.equal(await sec.getByText('Сон ?').count(), 0);
+}));

@@ -47,7 +47,7 @@ export function statPoints(s: GameState, from: DayKey, to: DayKey): [StatCode, n
 export const LINK_REPORTS = 28, LINK_DAYS = 90;
 const GROUP = 8, MIN_DIFF = 1, MIN_T = 3;
 const FACTORS: [string, (r: Report, s: GameState) => boolean | undefined][] = [
-  ['После 8 часов сна', (r) => (r.sleep ? r.sleep.hours >= 8 : undefined)],
+  ['После 8 часов сна', (r) => (typeof r.sleep?.hours === 'number' ? r.sleep.hours >= 8 : undefined)],
   ['В дни с тренировкой', (r) => r.training?.done],
   ['Когда закрыт Daily Quest', (r, s) => (s.days[r.day]?.evaluated ? Boolean(s.days[r.day].bonusLedgerId) : undefined)],
 ];

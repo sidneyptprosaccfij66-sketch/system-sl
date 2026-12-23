@@ -158,7 +158,7 @@ function DayPanel({ s, from: day, today }: PanelProps) {
   return <>
     <section className="card">
       <Big note={`Итог дня ${r.n}`} value={isMark(r.scores.total) ? r.scores.total : null} unit="из 10" />
-      {r.sleep && <p className="n-between"><span className="n-dim">Сон {r.sleep.bed} – {r.sleep.wake}</span><b>{duration(r.sleep.hours * 60)}</b></p>}
+      {typeof r.sleep?.hours === 'number' && <p className="n-between"><span className="n-dim">Сон {r.sleep.bed} – {r.sleep.wake}</span><b>{duration(r.sleep.hours * 60)}</b></p>}
       <dl className="n-marks">
         {MARKS.map(([name, of]) => { const v = of(r); return isMark(v) && (
           <div key={name} className={v <= WEAK ? 'is-weak' : undefined}><dt>{name}</dt><Ticks fills={tickFills(v, 10)} /><dd><Num value={v} /></dd></div>

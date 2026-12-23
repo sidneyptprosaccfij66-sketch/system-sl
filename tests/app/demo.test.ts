@@ -21,7 +21,7 @@ test('demo has history reports for 2–5 December 2026 (no awards)', () => {
   assert.deepEqual(days.map((d) => s.reports[d].scores.total), [4, 4, 3, 3]);
   assert.deepEqual(days.map((d) => s.reports[d].n), [2, 3, 4, 5]);
   assert.ok(days.every((d) => s.reports[d].backfill && s.reports[d].sourceEventId));
-  assert.equal(days.reduce((a, d) => a + s.reports[d].sleep!.hours, 0) / 4, 8.75);
+  assert.equal(days.reduce((a, d) => a + s.reports[d].sleep!.hours!, 0) / 4, 8.75);
 });
 
 test('demo params', () => {
