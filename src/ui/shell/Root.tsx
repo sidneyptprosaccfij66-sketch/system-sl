@@ -53,13 +53,18 @@ export function Root() {
     setPhase(res === 'new' ? { kind: 'onboarding', name } : { kind: 'ready' });
   };
 
+  const startDemo = () => {
+    const t0 = Date.now();
+    const clock = () => (demo.now ?? t0) + (Date.now() - t0);
+    const e = createEngine(createDemoRepo(demo, clock()), { clock, rng: Math.random, newId: makeId });
+    Object.assign(window, { demoEvents: e.events }); // browser tests show game events through it
+    void startEngine(e, 'Никита');
+  };
+  const signIn = () => (demo.demo ? startDemo() : void api.current?.signIn().catch(() => setPhase({ kind: 'signedOut' })));
+
   useEffect(() => {
     if (demo.demo) {
-      const t0 = Date.now();
-      const clock = () => (demo.now ?? t0) + (Date.now() - t0);
-      const e = createEngine(createDemoRepo(demo, clock()), { clock, rng: Math.random, newId: makeId });
-      Object.assign(window, { demoEvents: e.events }); // browser tests show game events through it
-      void startEngine(e, 'Никита');
+      if (demo.gate) setPhase({ kind: 'signedOut' }); else startDemo();
       return;
     }
     let unsub: (() => void) | undefined;
@@ -90,7 +95,7 @@ export function Root() {
     <Gate step="signedOut">
       <h1>The System</h1>
       <p>Выполняй дела, набирай опыт, повышай ранг. Прогресс сохранится на всех твоих устройствах.</p>
-      <button className="btn" onClick={() => api.current?.signIn().catch(() => setPhase({ kind: 'signedOut' }))}><GoogleSign />Войти через Google</button>
+      <button className="btn" onClick={signIn}><GoogleSign />Войти через Google</button>
     </Gate>
   );
   if (phase.kind === 'onboarding') return (

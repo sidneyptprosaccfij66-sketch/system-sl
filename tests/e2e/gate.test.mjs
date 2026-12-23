@@ -64,3 +64,15 @@ test('every icon exists and has the size it declares; the iPhone one is not tran
   for (const icon of icons) assert.deepEqual((await size(`${url}/${icon.src}`)).slice(0, 2), icon.sizes.split('x').map(Number));
   assert.deepEqual(await size(await page.locator('link[rel=apple-touch-icon]').evaluate((el) => el.href)), [180, 180, 255]);
 }));
+
+test('demo with the sign-in screen: the button opens the demo and never asks Google', () => open(async (page) => {
+  const google = [];
+  page.on('request', (r) => { if (/google|gstatic|firebase/.test(new URL(r.url()).hostname)) google.push(r.url()); });
+  await page.getByRole('heading', { name: 'The System' }).waitFor();
+  assert.equal(await page.getByRole('navigation', { name: 'Разделы' }).count(), 0);
+  await page.getByRole('button', { name: 'Войти через Google' }).click();
+  await page.getByRole('heading', { name: 'Привет, Никита' }).waitFor();
+  await page.reload(); // every visit begins with the sign-in screen
+  await page.getByRole('button', { name: 'Войти через Google' }).waitFor();
+  assert.deepEqual(google, []);
+}, { query: '?demo=1&gate=1&now=2026-12-06T09:45:00Z' }));

@@ -14,7 +14,7 @@ import type { DayRecord, Photo, Report } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
-export interface DemoParams { demo: boolean; fresh: boolean; now?: number; level?: number }
+export interface DemoParams { demo: boolean; fresh: boolean; now?: number; level?: number; /** Begin with the sign-in screen; its button opens the demo. */ gate?: boolean }
 
 export function readDemoParams(search: string): DemoParams {
   const q = new URLSearchParams(search);
@@ -23,6 +23,7 @@ export function readDemoParams(search: string): DemoParams {
   const level = Number(q.get('level'));
   const p: DemoParams = { demo: q.get('demo') === '1', fresh: q.get('fresh') === '1', now: Number.isFinite(now) ? now : undefined };
   if (Number.isInteger(level) && level >= 1 && level <= 120) p.level = level;
+  if (q.get('gate') === '1') p.gate = true;
   return p;
 }
 

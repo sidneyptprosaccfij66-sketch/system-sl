@@ -27,4 +27,5 @@ test('demo has history reports for 2–5 December 2026 (no awards)', () => {
 test('demo params', () => {
   assert.deepEqual(readDemoParams('?demo=1'), { demo: true, fresh: false, now: undefined });
   assert.equal(readDemoParams('?demo=1&now=2026-11-04T09:30:00Z').now, Date.UTC(2026, 10, 4, 9, 30));
+  assert.equal(readDemoParams('?demo=1&gate=1').gate, true);
 });
