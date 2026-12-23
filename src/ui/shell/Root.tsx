@@ -8,6 +8,7 @@ import { createFirestoreRepo } from '../../data/firestoreRepo';
 import { dayKeyOf } from '../../game/time';
 import { setSoundEnabled } from '../fx/sound';
 import { App } from './App';
+import { Gate, GoogleSign } from './Gate';
 import { GOOGLE_CLIENT_ID } from '../../firebase/config';
 import { getCalendarToken, preloadGis, setCalendarAccount, syncCalendar } from '../../calendar/gis';
 import { startAutoSync } from '../../calendar/autoSync';
@@ -34,14 +35,6 @@ function startCalendarAutoSync(e: Engine): () => void {
 type Phase = { kind: 'loading' } | { kind: 'offline'; message: string } | { kind: 'signedOut' } | { kind: 'onboarding'; name: string } | { kind: 'ready' };
 
 const makeId = () => (crypto.randomUUID ? crypto.randomUUID().replaceAll('-', '').slice(0, 20) : Math.random().toString(36).slice(2) + Date.now().toString(36));
-
-function GateScreen({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="app gate-screen" data-app-ready="">
-      <div className="gate-card panel"><div className="panel-body">{children}</div></div>
-    </div>
-  );
-}
 
 export function Root() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -81,31 +74,31 @@ export function Root() {
         const e = createEngine(createFirestoreRepo(a, u.uid, today), { clock: Date.now, rng: Math.random, newId: makeId });
         startEngine(e, u.displayName ?? 'Игрок').catch((err) => setPhase({ kind: 'offline', message: String(err) }));
       });
-    }).catch((e) => setPhase({ kind: 'offline', message: e instanceof FirebaseNotConfiguredError ? 'Нет настроек Firebase' : 'Нет связи с сервером' }));
+    }).catch((e) => setPhase({ kind: 'offline', message: e instanceof FirebaseNotConfiguredError ? 'Нет настроек Firebase' : 'Сервер не отвечает' }));
     return () => { unsub?.(); stopSync.current?.(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (phase.kind === 'loading') return <GateScreen><p className="gate-msg">CONNECTING…</p></GateScreen>;
+  if (phase.kind === 'loading') return <Gate step="loading"><p role="status">Подключаюсь…</p></Gate>;
   if (phase.kind === 'offline') return (
-    <GateScreen>
-      <p className="gate-msg is-warn">SYSTEM OFFLINE</p>
-      <p className="muted">{phase.message}. Проверь интернет и попробуй снова.</p>
+    <Gate step="offline">
+      <h1>Нет связи</h1>
+      <p>{phase.message}. Проверь интернет и попробуй снова.</p>
       <button className="btn" onClick={() => location.reload()}>Повторить</button>
-    </GateScreen>
+    </Gate>
   );
   if (phase.kind === 'signedOut') return (
-    <GateScreen>
+    <Gate step="signedOut">
       <h1>The System</h1>
-      <p className="muted">Войди, чтобы прогресс сохранялся на всех устройствах.</p>
-      <button className="btn" onClick={() => api.current?.signIn().catch(() => setPhase({ kind: 'signedOut' }))}>Войти через Google</button>
-    </GateScreen>
+      <p>Выполняй дела, набирай опыт, повышай ранг. Прогресс сохранится на всех твоих устройствах.</p>
+      <button className="btn" onClick={() => api.current?.signIn().catch(() => setPhase({ kind: 'signedOut' }))}><GoogleSign />Войти через Google</button>
+    </Gate>
   );
   if (phase.kind === 'onboarding') return (
-    <GateScreen>
+    <Gate step="onboarding">
       <h1>Notification</h1>
-      <p className="gate-msg">You have acquired the qualifications to be a Player. Will you accept?</p>
+      <p>You have acquired the qualifications to be a Player. Will you accept?</p>
       <button className="btn" onClick={async () => { await engine!.create(phase.name); engine!.autoTick(); setPhase({ kind: 'ready' }); }}>Принять</button>
-    </GateScreen>
+    </Gate>
   );
   return (
     <EngineContext.Provider value={engine}>

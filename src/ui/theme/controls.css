@@ -91,9 +91,17 @@
 @keyframes fade-in { from { opacity: 0; } }
 
 /* Sign-in, the first start, no connection */
-.gate-screen { display: grid; place-items: center; padding: 24px 16px; }
-.gate-card { width: 100%; }
-.gate-card .panel-body { display: grid; gap: 16px; text-align: center; padding: 28px 24px; }
+.gate-screen { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: max(100dvh, 480px); padding: max(24px, env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+.gate-text { display: grid; align-content: end; gap: 8px; min-height: 218px; animation: gate-in .5s var(--ease) backwards; }
+.gate-text p { color: var(--text-2); text-wrap: pretty; }
+.gate-text .btn { min-height: 56px; margin-top: 16px; border-radius: 20px; font-size: var(--n-3); }
+.google-sign { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: white; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(12px); } }
+/* The S is drawn from below, then its red tip */
+.mark { place-self: center; height: min(300px, 80%); max-width: 70%; }
+.mark path { stroke: var(--text); stroke-dasharray: 851 2000; animation: mark-body .8s cubic-bezier(.65, 0, .35, 1) backwards; }
+.mark path + path { stroke: var(--accent); stroke-dasharray: 131 2000; stroke-dashoffset: -869; animation: mark-tip .3s .78s var(--ease) backwards; }
+@keyframes mark-body { from { stroke-dasharray: 0 2000; } }
+@keyframes mark-tip { from { stroke-dasharray: 0 2000; } }
+@media (min-width: 700px) { .gate-screen { min-height: min(100dvh, 760px); } }
 .muted { color: var(--text-2); }
-.gate-msg { font-weight: 600; }
-.gate-msg.is-warn { color: var(--accent-text); }

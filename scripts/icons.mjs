@@ -1,13 +1,17 @@
-// Generates PWA icons with sharp (preinstalled).
+// Draws the app icons in the browser of the tests: node scripts/icons.mjs
+// The same S as in src/ui/components/Mark.tsx. It fits the safe circle of Android, so one picture serves every shape.
+// iPhone and the browser remember an icon by its address: a new picture needs new file names.
 import { createRequire } from 'node:module';
-const require = createRequire('/opt/npm-tools/node_modules/');
-const sharp = require('sharp');
-const svg = (s) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#05070d"/>
-<defs><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter></defs>
-<path d="M156 116h200l40 40v200l-40 40H156l-40-40V156z" fill="none" stroke="#4cc3ff" stroke-width="10" filter="url(#g)" opacity=".7"/>
-<path d="M156 116h200l40 40v200l-40 40H156l-40-40V156z" fill="rgba(12,22,44,.9)" stroke="#4cc3ff" stroke-width="6"/>
-<path d="M318 190c-12-22-36-34-62-34-36 0-62 20-62 48 0 62 128 38 128 100 0 30-28 52-66 52-30 0-56-14-68-38" fill="none" stroke="#e6f1ff" stroke-width="22" stroke-linecap="square"/>
-</svg>`);
-for (const s of [192, 512]) await sharp(svg(s)).png().toFile(`public/icons/icon-${s}.png`);
+const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
+const S = 'M158 330C170 378 210 402 260 402C318 402 358 374 358 328C358 282 318 268 258 254C200 241 160 226 160 182C160 138 200 110 254 110C302 110 338 132 350 174';
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" style="display:block"><rect width="512" height="512" fill="#0a0a0a"/>
+<g fill="none" stroke-width="62"><path d="${S}" pathLength="1000" stroke="#fff" stroke-dasharray="851 2000"/><path d="${S}" pathLength="1000" stroke="#e7000b" stroke-dasharray="131 2000" stroke-dashoffset="-869"/></g></svg>`;
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.setContent(`<body style="margin:0;background:#0a0a0a">${svg}`);
+for (const size of [180, 192, 512]) {
+  await page.setViewportSize({ width: size, height: size });
+  await page.screenshot({ path: `public/icons/s-${size}.png` });
+}
+await browser.close();
 console.log('icons ok');
