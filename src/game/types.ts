@@ -43,6 +43,8 @@ export interface Task {
   calendarEventId?: string;
   /** Signature of the last exported calendar event (to skip unchanged ones). */
   calendarSig?: string;
+  /** Where the event of a System quest stood at the last sync. While it stands there, a day chosen in the app is kept. */
+  calendarWhen?: string;
   penalize: boolean;
   createdAt: number;
   completedAt?: number;

@@ -1,5 +1,6 @@
 // Import plan for the «System» calendar (bridge spec §4.4). Pure: returns one Outcome.
-// - quest  → a task with source 'system' (new, updated while open, removed when cancelled and still open);
+// - quest  → a task with source 'system' (new, updated while open, removed when cancelled and still open).
+//            A day or time changed in the app is kept until Claude moves the event itself;
 // - report → reports[day]; its marks, habitsDone and bonus go through the normal game actions,
 //            so XP is counted by the app's engine only. A task counts as done if it was ticked in the app
 //            OR in the report; a report never undoes a tick. A `failed` mark leaves an open task for the
@@ -24,6 +25,13 @@ function canon(v: unknown): string {
   return JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 }
 const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o));
+type When = Pick<Task, 'dueDay' | 'dueTime' | 'endTime'>;
+const whenKey = (w: When) => [w.dueDay, w.dueTime, w.endTime].join(' ').trim();
+/** Was the open quest moved in the app, while its event stayed where it was? */
+function movedInApp(t: Task, event: When): boolean {
+  if (t.calendarWhen !== undefined) return t.calendarWhen === whenKey(event);
+  return !t.dueDay || t.dueDay > event.dueDay!; // imported before calendarWhen was kept: a later day was chosen in the app
+}
 const bonusId = (eventId: string, title: string) => `${eventId}#bonus:${title.trim().toLowerCase()}`;
 
 export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, events: CalEvent[]): Outcome {
@@ -60,12 +68,15 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
         const existing = taskByEvent(r.eventId);
         if (!existing) {
           step(createTask(cur, ctx, {
-            kind: 'task', title, stat: b.stat, rank: b.rank, ...w, source: 'system', calendarId, calendarEventId: r.eventId,
+            kind: 'task', title, stat: b.stat, rank: b.rank, ...w, source: 'system', calendarId, calendarEventId: r.eventId, calendarWhen: whenKey(w),
             penalize: b.penalize ?? true, checklist: b.checklist?.map((text, i) => ({ id: `c${i + 1}`, text, done: false })),
           }));
         } else if (existing.status === 'open') {
-          const next: Task = { ...existing, title, stat: b.stat, rank: b.rank, points: RANK_POINTS[b.rank], penalize: b.penalize ?? true, ...w };
-          if (!w.dueTime) { delete next.dueTime; delete next.endTime; }
+          const next: Task = { ...existing, title, stat: b.stat, rank: b.rank, points: RANK_POINTS[b.rank], penalize: b.penalize ?? true, calendarWhen: whenKey(w) };
+          if (!movedInApp(existing, w)) {
+            Object.assign(next, w);
+            if (!w.dueTime) { delete next.dueTime; delete next.endTime; }
+          }
           if (canon(next) !== canon(existing)) { const c = emptyChanges(); c.put.tasks = [next]; put(c); }
         }
         if (b.status === 'done') complete(taskByEvent(r.eventId));

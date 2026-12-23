@@ -4,7 +4,8 @@ import { planSystemImport } from '../../src/bridge/importSystem';
 import { formatSystemDescription } from '../../src/bridge/protocol';
 import type { CalEvent } from '../../src/calendar/sync';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
-import { createHabit, createTask, completeTask, deleteTask } from '../../src/game/actions';
+import { createHabit, createTask, completeTask, deleteTask, rescheduleTask, updateTask } from '../../src/game/actions';
+import type { Task } from '../../src/game/types';
 import { makeCtx, makeState } from '../game/fixtures';
 
 const D = '2026-11-03';
@@ -173,4 +174,52 @@ test('an unreadable record shows in the day report with its raw text; the rest i
 test('events that are not from the System are skipped', () => {
   const a = run(makeState(), [{ id: 'x', summary: 'Встреча', description: 'обычное событие', start: { date: D }, end: { date: D } }]);
   assert.ok(isEmpty(a.o));
+});
+
+/* ---------- A quest moved in the app ---------- */
+const MORNING = makeCtx(Date.UTC(2026, 10, 3, 6, 0)); // 2026-11-03 09:00 MSK, moving is still allowed
+const only = (s: GameState) => { const [t, ...more] = sys(s); assert.equal(more.length, 0); return t; };
+const when = (s: GameState) => { const { dueDay, dueTime, endTime } = only(s); return [dueDay, dueTime, endTime]; };
+const at = (from: string, to: string, day = D): Partial<CalEvent> => ({ start: { dateTime: `${day}T${from}:00+03:00` }, end: { dateTime: `${day}T${to}:00+03:00` } });
+const body = { stat: 'INT', rank: 'C', status: 'open' };
+
+test('a quest put off in the app stays there after the next syncs', () => {
+  const events = [quest('q1', body, at('10:00', '11:30'))];
+  let s = run(makeState(), events, MORNING).s;
+  s = applyChanges(s, rescheduleTask(s, MORNING, only(s).id, '2026-11-04').changes);
+  for (let i = 0; i < 2; i++) s = run(s, events, MORNING).s;
+  assert.deepEqual(when(s), ['2026-11-04', '10:00', '11:30']);
+});
+
+test('a new time or no date chosen in the app stays too; the rest of the quest is still updated', () => {
+  const events = [quest('q1', body, at('10:00', '11:30'))];
+  const first = run(makeState(), events, MORNING).s;
+  const later = applyChanges(first, updateTask(first, MORNING, only(first).id, { dueTime: '15:00', endTime: '16:00' }).changes);
+  const s = run(later, [quest('q1', { ...body, rank: 'B' }, { ...at('10:00', '11:30'), summary: 'Другое название' })], MORNING).s;
+  assert.deepEqual(when(s), [D, '15:00', '16:00']);
+  assert.equal(only(s).title, 'Другое название');
+  assert.equal(only(s).rank, 'B');
+  const undated = applyChanges(first, rescheduleTask(first, MORNING, only(first).id, undefined).changes);
+  assert.deepEqual(when(run(undated, events, MORNING).s), [undefined, undefined, undefined]);
+});
+
+test('when Claude moves the event itself, the quest follows it, also after a move in the app', () => {
+  let s = run(makeState(), [quest('q1', body, at('10:00', '11:30'))], MORNING).s;
+  s = applyChanges(s, rescheduleTask(s, MORNING, only(s).id, '2026-11-04').changes);
+  const moved = [quest('q1', body, at('12:00', '13:00', '2026-11-05'))];
+  s = run(s, moved, MORNING).s;
+  assert.deepEqual(when(s), ['2026-11-05', '12:00', '13:00']);
+  s = applyChanges(s, rescheduleTask(s, MORNING, only(s).id, '2026-11-06').changes);
+  assert.deepEqual(when(run(s, moved, MORNING).s), ['2026-11-06', '12:00', '13:00']);
+});
+
+test('quests imported before this rule: a later day is a move in the app, anything else comes from the event', () => {
+  const events = [quest('q1', body, at('10:00', '11:30'))];
+  const old = (patch: Partial<Task>): GameState => {
+    const s = run(makeState(), events, MORNING).s;
+    const { calendarWhen: _, ...t } = { ...only(s), ...patch };
+    return { ...s, tasks: { [t.id]: t } };
+  };
+  assert.deepEqual(when(run(old({ dueDay: '2026-11-04' }), events, MORNING).s), ['2026-11-04', '10:00', '11:30']);
+  assert.deepEqual(when(run(old({ dueDay: '2026-11-02' }), events, MORNING).s), [D, '10:00', '11:30']);
 });
