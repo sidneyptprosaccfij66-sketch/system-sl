@@ -1,112 +1,156 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav } from './app-helpers.mjs';
+import { withApp, nav, editSaved } from './app-helpers.mjs';
 
 const DEC6 = '&now=2026-12-06T09:00:00Z'; // 12:00 MSK, the demo has evening reports for 2–5 December
+const selected = (sec) => sec.getByRole('tab', { selected: true }).textContent();
+const tab = (sec, name) => sec.getByRole('tab', { name }).click();
 
-const selectedTab = (sec) => sec.getByRole('tab', { selected: true }).textContent();
-
-test('reports: 44 px period tabs, arrow keys switch them, month map of December', () => withApp(DEC6, async ({ page }) => {
+test('reports open on the week of the last report; its days lead to the reports', () => withApp(DEC6, async ({ page }) => {
   const sec = await nav(page, 'Отчёты');
-  const tabs = sec.getByRole('tablist', { name: 'Период' }).getByRole('tab');
-  assert.deepEqual(await tabs.allTextContents(), ['День', 'Неделя', 'Месяц', 'Год']);
-  for (const h of await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) assert.equal(Math.round(h), 44);
-  assert.equal(await selectedTab(sec), 'Месяц');
-
-  const map = sec.getByRole('tabpanel').getByRole('img');
-  assert.match(await map.getAttribute('aria-label'), /итог дня 4, 4, 3, 3/);
-  const cells = sec.locator('.rp-cell[data-day]');
-  assert.equal(await cells.count(), 31);
-  assert.deepEqual(await sec.locator('.rp-cell[data-total]').evaluateAll((els) => els.map((el) => el.dataset.day)),
-    ['2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']);
-
-  await sec.getByRole('tab', { name: 'Месяц' }).focus();
-  await page.keyboard.press('ArrowLeft');
-  assert.equal(await selectedTab(sec), 'Неделя');
-  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Неделя');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await selectedTab(sec), 'Год');
-
-  const tiles = sec.locator('.rp-month');
-  assert.equal(await tiles.count(), 12);
-  assert.equal(await sec.locator('.rp-month', { hasText: '—' }).count(), 11);
-  assert.match(await sec.locator('.rp-month').last().textContent(), /Дек.*3,5/);
-
-  await sec.getByRole('tab', { name: 'Месяц' }).click();
-  await sec.getByRole('button', { name: 'Предыдущий период' }).click();
-  assert.equal(await cells.count(), 30);
-  assert.equal(await sec.locator('.rp-cell[data-total]').count(), 0);
-  await sec.getByText('Ноябрь, итог дня').waitFor();
+  assert.deepEqual(await sec.getByRole('tablist', { name: 'Период' }).getByRole('tab').allTextContents(), ['День', 'Неделя', 'Месяц', 'Год']);
+  for (const h of await sec.getByRole('tab').evaluateAll((all) => all.map((el) => el.offsetHeight))) assert.ok(h >= 44);
+  assert.equal(await selected(sec), 'Неделя');
+  await sec.getByText('30 ноя — 6 дек, неделя 1').waitFor();
+  assert.equal(await sec.locator('.n-bars button').count(), 7);
+  await sec.getByRole('button', { name: /Четверг, 3 декабря/ }).click();
+  assert.equal(await selected(sec), 'День');
+  await sec.getByText('Итог дня 3').waitFor();
 }));
 
-test('reports: the day shows seven scores and the win; a day without a report says so', () => withApp(DEC6, async ({ page }) => {
+test('month map and year: marks, empty days, the way to a day', () => withApp(DEC6, async ({ page }) => {
   const sec = await nav(page, 'Отчёты');
-  await sec.getByRole('tab', { name: 'День' }).click();
-  const panel = sec.getByRole('tabpanel');
-  await panel.getByText('День 5, 5 декабря').waitFor();
-  assert.equal(await panel.locator('.rp-score').count(), 7);
-  await panel.getByText('Победа дня: Лаба готова').waitFor();
-  assert.match(await panel.getByRole('img').getAttribute('aria-label'), /итог 3 из 10/);
+  await tab(sec, 'Год');
+  await sec.getByRole('button', { name: 'Декабрь, в среднем 3,5 из 10' }).waitFor();
+  assert.equal(await sec.getByRole('button', { name: /отчётов нет/ }).count(), 11);
+  await sec.getByRole('button', { name: /^Декабрь/ }).click();
+  assert.equal(await selected(sec), 'Месяц');
+  assert.equal(await sec.locator('.n-month button').count(), 31);
+  assert.equal(await sec.getByRole('button', { name: /, итог \d+ из 10/ }).count(), 4);
+  await sec.getByText('когда наберётся').waitFor();
+  await sec.getByRole('button', { name: '3 декабря, итог 4 из 10' }).click();
+  assert.equal(await selected(sec), 'День');
+  await sec.getByText('Итог дня 3').waitFor();
+  await tab(sec, 'Месяц');
+  await sec.getByRole('button', { name: 'Предыдущий период' }).click();
+  await sec.getByText('Ноябрь 2026').waitFor();
+  assert.equal(await sec.locator('.n-month button').count(), 30);
+}));
 
+test('the day shows its marks and texts; a day without a report says so', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  await tab(sec, 'День');
+  await sec.getByText('Итог дня 5').waitFor();
+  assert.equal(await sec.locator('.n-marks > div').count(), 6);
+  await sec.getByText('Лаба готова').waitFor();
+  await sec.getByRole('heading', { name: 'Ответ Системы' }).waitFor();
   await sec.getByRole('button', { name: 'Следующий период' }).click();
-  await panel.getByText('Отчёта за этот день нет').waitFor();
-  await panel.getByRole('link', { name: 'Открыть задачи дня' }).waitFor();
-  await sec.getByRole('button', { name: 'Предыдущий период' }).click();
-  await sec.getByRole('button', { name: 'Предыдущий период' }).click();
-  await panel.getByText('День 4, 4 декабря').waitFor();
-
-  await sec.getByRole('tab', { name: 'Неделя' }).click();
-  const bars = panel.getByRole('img');
-  assert.match(await bars.getAttribute('aria-label'), /2 декабря 4, 3 декабря 4, 4 декабря 3, 5 декабря 3/);
-  assert.equal(await panel.locator('.rp-bar').count(), 7);
+  await sec.getByRole('heading', { name: 'Отчёта нет' }).waitFor();
+  await sec.getByRole('heading', { name: 'Квесты дня' }).waitFor();
+  assert.ok(await sec.getByRole('button', { name: 'Следующий период' }).isDisabled());
 }));
 
-test('reports: tapping a day in the month map opens that day', () => withApp(DEC6, async ({ page }) => {
+test('an unreadable report stands out in the month and shows its raw text', () => withApp(DEC6, async ({ page }) => {
+  await editSaved(page, `s.reports['2026-12-01'] = { n: 1, date: '2026-12-01', day: '2026-12-01', scores: {}, sourceEventId: 'bad', parseError: 'обрезанный JSON', raw: 'SYSTEM:report v1\\n{"n": 1, "date": "2026-12-0' };`);
   const sec = await nav(page, 'Отчёты');
-  await sec.locator('.rp-cell[data-day="2026-12-03"]').click();
-  assert.equal(await selectedTab(sec), 'День');
-  await sec.getByRole('tabpanel').getByText('День 3, 3 декабря').waitFor();
-}));
-
-test('reports: an unreadable record shows «Не удалось прочитать» and the raw text', () => withApp(DEC6, async ({ page }) => {
-  // make the demo persist its state, then add a broken record for 1 December and reload
-  await (await nav(page, 'Сегодня')).getByRole('checkbox').first().click();
-  await page.waitForFunction(() => sessionStorage.getItem('system-demo-state'));
-  await page.evaluate(() => {
-    const s = JSON.parse(sessionStorage.getItem('system-demo-state'));
-    s.reports['2026-12-01'] = { n: 1, date: '2026-12-01', day: '2026-12-01', scores: {}, sourceEventId: 'bad', parseError: 'обрезанный JSON', raw: 'SYSTEM:report v1\n{"n": 1, "date": "2026-12-0' };
-    sessionStorage.setItem('system-demo-state', JSON.stringify(s));
-  });
-  await page.reload();
-  await page.locator('[data-app-ready]').waitFor();
-  const sec = await nav(page, 'Отчёты');
-  await sec.locator('.rp-cell[data-day="2026-12-01"]').click();
-  const panel = sec.getByRole('tabpanel');
-  await panel.getByText('Не удалось прочитать').first().waitFor();
-  await panel.getByText('"date": "2026-12-0').waitFor();
+  await tab(sec, 'Месяц');
+  await sec.getByRole('button', { name: '1 декабря, отчёт не прочитан' }).click();
+  await sec.getByRole('heading', { name: 'Не удалось прочитать отчёт' }).waitFor();
+  await sec.getByText('"date": "2026-12-0').waitFor();
 }));
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-test('reports: a photo added in the week folder shows as a thumbnail and can be deleted', () => withApp(DEC6, async ({ page }) => {
+const addPhoto = (strip) => strip.locator('input[type=file]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: PNG });
+
+test('a photo added to a day opens on a tap and can be deleted there', () => withApp(DEC6, async ({ page }) => {
   const sec = await nav(page, 'Отчёты');
-  await sec.getByRole('button', { name: /^Фото/ }).click();
-  assert.equal(await selectedTab(sec), 'Неделя');
-  const strip = sec.getByRole('region', { name: 'Фото недели' });
-  await strip.getByText('Фото пока нет').waitFor();
-  await strip.locator('input[type=file]').setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer: PNG });
-  const thumb = strip.getByRole('img', { name: /Фото, 6 декабря/ });
-  await thumb.waitFor();
-  assert.match(await thumb.getAttribute('src'), /^data:image\/jpeg;base64,/);
-  await sec.getByRole('button', { name: /^Фото/ }).getByText('1 фото').waitFor();
-
-  await sec.getByRole('tab', { name: 'День' }).click(); // the photo belongs to today: it shows on the day too
+  await tab(sec, 'День');
   await sec.getByRole('button', { name: 'Следующий период' }).click();
-  await sec.getByRole('region', { name: 'Фото дня' }).getByRole('img').waitFor();
-
-  await sec.getByRole('tab', { name: 'Неделя' }).click();
-  await strip.getByRole('button', { name: /Удалить фото/ }).click();
+  const strip = sec.getByRole('region', { name: 'Фото дня' });
   await strip.getByText('Фото пока нет').waitFor();
-  assert.equal(await strip.getByRole('img').count(), 0);
+  await addPhoto(strip);
+  await strip.getByRole('button', { name: 'Фото, 6 декабря' }).click();
+  const sheet = page.getByRole('dialog', { name: '6 декабря' });
+  assert.match(await sheet.getByRole('img').getAttribute('src'), /^data:image\/jpeg;base64,/);
+  const box = await sheet.boundingBox();
+  assert.ok(box.y + box.height <= 845 && box.width === 390, 'the sheet belongs to the screen, not to the card');
+  await sheet.getByRole('button', { name: 'Удалить фото' }).click();
+  await strip.getByText('Фото пока нет').waitFor();
 }));
+
+const places = (strip) => strip.locator('[data-orbit-item]').evaluateAll((all) => all.map((el) => el.style.transform).join());
+
+/** The smallest gap between photos (below zero they overlap) and the size of the front one. */
+const spacing = (strip) => strip.locator('.orbit-item-inner').evaluateAll((all) => {
+  const r = all.map((el) => el.getBoundingClientRect());
+  return { front: Math.max(...r.map((a) => a.width)), gap: Math.min(...r.flatMap((a, i) => r.slice(i + 1).map((b) => Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom)))) };
+});
+
+test('photos are larger and closer in a week, smaller and further apart in a month', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  const at = async (title) => {
+    const strip = sec.getByRole('region', { name: title });
+    await strip.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1600);
+    return spacing(strip);
+  };
+  const week = await at('Фото недели');
+  await tab(sec, 'Месяц');
+  const month = await at('Фото месяца');
+  assert.ok(week.gap > -4 && month.gap > 8, JSON.stringify({ week, month }));
+  assert.ok(week.front > month.front + 6, JSON.stringify({ week, month }));
+}));
+
+test('photos of the week travel around an orbit; a finger spins it, a tap opens the photo', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  const strip = sec.getByRole('region', { name: 'Фото недели' });
+  await strip.scrollIntoViewIfNeeded();
+  assert.equal(await strip.locator('[data-orbit-item]').count(), 6);
+  await page.waitForTimeout(1600);
+  const before = await places(strip);
+  await page.waitForTimeout(300);
+  assert.notEqual(await places(strip), before);
+  await strip.locator('[data-orbit-item="2"]').press('Enter');
+  await page.getByRole('dialog', { name: '3 декабря' }).getByRole('button', { name: 'Удалить фото' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-orbit-item]').length === 5);
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  const away = await places(strip);
+  await page.waitForTimeout(300);
+  assert.equal(await places(strip), away, 'stands still while off the screen');
+}));
+
+for (const [name, query, options] of [['lite graphics', '&lite=1', {}], ['reduced motion', '', { reducedMotion: 'reduce' }]]) {
+  test(`${name}: the photos stand still`, () => withApp(DEC6 + query, async ({ page }) => {
+    const sec = await nav(page, 'Отчёты');
+    const strip = sec.getByRole('region', { name: 'Фото недели' });
+    await strip.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1800);
+    const before = await places(strip);
+    await page.waitForTimeout(300);
+    assert.equal(await places(strip), before);
+  }, options));
+}
+
+test('a real finger spins the orbit and does not open a photo; a vertical swipe scrolls the page', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  const strip = sec.getByRole('region', { name: 'Фото недели' });
+  await strip.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(1600);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x, y, dx, dy) => {
+    const send = (type, i) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * i, y: y + dy * i }] });
+    await send('touchStart', 0);
+    for (let i = 1; i <= 10; i++) { await send('touchMove', i / 10); await page.waitForTimeout(16); }
+    const dragged = await strip.locator('[data-dragging]').count();
+    await send('touchEnd');
+    return dragged;
+  };
+  const r = await strip.locator('.orbit-container').boundingBox();
+  assert.equal(await swipe(r.x + 70, r.y + r.height * 0.75, 180, 0), 1, 'the finger still holds the orbit at the end');
+  assert.equal(await page.getByRole('dialog').count(), 0);
+  const top = await page.evaluate(() => scrollY);
+  await swipe(r.x + 150, r.y + 40, 0, 150);
+  await page.waitForFunction((y) => scrollY < y - 50, top);
+}, { hasTouch: true }));

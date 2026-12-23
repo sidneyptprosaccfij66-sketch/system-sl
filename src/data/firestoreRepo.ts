@@ -68,6 +68,7 @@ export function createFirestoreRepo(api: FirebaseApi, uid: string, today: () => 
           for (const [k, v] of Object.entries(p.set)) upd[k] = v === null ? fs.deleteField() : v;
           for (const [m, entries] of Object.entries(p.maps)) for (const [k, v] of Object.entries(entries)) upd[`${m}.${k}`] = v === null ? fs.deleteField() : v;
           if (p.addDone.length) upd.habitsDone = fs.arrayUnion(...p.addDone);
+          if (p.addReviewed.length) upd.reviewed = fs.arrayUnion(...p.addReviewed);
           ops.push((b) => b.set(ref, { day: item.day }, { merge: true }));
           if (Object.keys(upd).length) ops.push((b) => b.update(ref, upd));
           if (p.removeDone.length) ops.push((b) => b.update(ref, { habitsDone: fs.arrayRemove(...p.removeDone) }));

@@ -12,6 +12,13 @@ export const STREAK_EVERY = 7;
 export const newDayRecord = (day: DayKey): DayRecord => ({ day, habitsDone: [], sick: false, evaluated: false, habitLedger: {}, streakLedger: {} });
 export const activeHabits = (s: GameState) => Object.values(s.habits).filter((h) => h.active).sort((a, b) => a.order - b.order);
 
+/** The morning review: these tasks stay for today. */
+export function reviewTasks(s: GameState, ctx: Ctx, ids: string[]): Outcome {
+  const day = todayKey(s, ctx.now), rec = s.days[day] ?? newDayRecord(day), c = emptyChanges();
+  c.put.days = [{ ...rec, reviewed: [...new Set([...(rec.reviewed ?? []), ...ids])] }];
+  return { changes: c, events: [] };
+}
+
 /** Consecutive days ending at `day` with the habit done; sick days are skipped (neither break nor count). */
 export function streakLength(s: GameState, habitId: string, day: DayKey): number {
   let n = 0;

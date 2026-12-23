@@ -1,0 +1,55 @@
+/* Liquid glass switch, light theme. The lens itself is drawn in glass.mjs.
+   Never replace it with backdrop-filter: url(): Safari on iPhone does not support that. */
+.glassSwitch.glassSwitch {
+  --spring: cubic-bezier(0.22, 1.28, 0.35, 1);
+  --glass-ink: #0a0a0a;
+  --glass-label: #5c5c5c;
+  --glass-pill: #ffffff;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid #0000000a;
+  background: #e8e8e8;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale 0.35s var(--spring);
+}
+.glassSwitch[data-held] { scale: 1.02; }
+/* The chosen button at rest. glass.mjs moves it. */
+.glassPill { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 999px; background: var(--glass-pill); opacity: 0; pointer-events: none; }
+/* The lens is drawn here, over the labels and a little outside the switch.
+   At rest it must not make the page wider than the screen. */
+.glassView { display: none; position: absolute; z-index: 2; max-width: none; pointer-events: none; }
+.glassSwitch[data-live] > .glassView { display: block; }
+.glassItem { display: inherit; flex-direction: inherit; align-items: inherit; justify-content: inherit; gap: inherit; min-width: 0; }
+.glassSwitch.glassSwitch > button {
+  position: relative;
+  min-width: 0;
+  color: var(--glass-label);
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  transform: none;
+  transition: color 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.glassSwitch.glassSwitch:not([data-held]) > button.active,
+.glassSwitch.glassSwitch[data-held] > button[data-preview] { color: var(--glass-ink); }
+/* While the lens is up, it alone gives the colour. */
+.glassSwitch.glassSwitch[data-live][data-live] > button { color: var(--glass-label); transition: none; }
+/* The lens follows a finger along the bar, so the bar does not scroll. */
+nav.glassSwitch, nav.glassSwitch > button { touch-action: none; }
+.glassSwitch > button:focus-visible { outline: 2px solid var(--glass-ink); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .glassSwitch.glassSwitch, .glassSwitch.glassSwitch > button { transition: none; }
+  .glassSwitch[data-held] { scale: none; }
+}
+@media (forced-colors: active) {
+  .glassPill, .glassView { display: none; }
+  .glassSwitch.glassSwitch > button.active { outline: 2px solid Highlight; }
+}

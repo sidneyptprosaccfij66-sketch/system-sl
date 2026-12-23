@@ -66,6 +66,8 @@ export interface DayRecord {
   streaks?: Record<string, number>;
   /** Day count per counted habit (`Habit.target`). */
   counts?: Record<string, number>;
+  /** Tasks of the day the owner has looked at in the morning review. */
+  reviewed?: string[];
   /** What closed the day: the evening report or the next-day 18:00 deadline. */
   evaluatedBy?: 'report' | 'deadline';
 }

@@ -4,7 +4,7 @@ import type { DayKey } from '../../game/types';
 import { addDays, daysInMonth } from '../../game/time';
 import { isReadable } from '../../game/reportStats';
 import { weekStart } from './format';
-import type { Period } from './PeriodTabs';
+import type { Period } from './periods';
 
 export interface Range { from: DayKey; to: DayKey }
 

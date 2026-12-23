@@ -6,7 +6,6 @@ import { createDemoRepo, readDemoParams } from '../../app/demo';
 import { loadFirebase, FirebaseNotConfiguredError, type FirebaseApi, type User } from '../../firebase/sdk';
 import { createFirestoreRepo } from '../../data/firestoreRepo';
 import { dayKeyOf } from '../../game/time';
-import { Background } from '../fx/Background';
 import { setSoundEnabled } from '../fx/sound';
 import { App } from './App';
 import { GOOGLE_CLIENT_ID } from '../../firebase/config';
@@ -38,20 +37,18 @@ const makeId = () => (crypto.randomUUID ? crypto.randomUUID().replaceAll('-', ''
 
 function GateScreen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="gate-screen" data-app-ready="">
-      <Background />
+    <div className="app gate-screen" data-app-ready="">
       <div className="gate-card panel"><div className="panel-body">{children}</div></div>
     </div>
   );
 }
 
-/** `forceDemo` lets a prototype run the real app on demo data without URL parameters. */
-export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
+export function Root() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [engine, setEngine] = useState<Engine | null>(null);
   const api = useRef<FirebaseApi | null>(null);
   const stopSync = useRef<(() => void) | null>(null);
-  const demo = forceDemo ? { ...readDemoParams(location.search), demo: true } : readDemoParams(location.search);
+  const demo = readDemoParams(location.search);
 
   const startEngine = async (e: Engine, name: string) => {
     setEngine(e);
@@ -67,7 +64,9 @@ export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
     if (demo.demo) {
       const t0 = Date.now();
       const clock = () => (demo.now ?? t0) + (Date.now() - t0);
-      void startEngine(createEngine(createDemoRepo(demo, clock()), { clock, rng: Math.random, newId: makeId }), 'Никита');
+      const e = createEngine(createDemoRepo(demo, clock()), { clock, rng: Math.random, newId: makeId });
+      Object.assign(window, { demoEvents: e.events }); // browser tests show game events through it
+      void startEngine(e, 'Никита');
       return;
     }
     let unsub: (() => void) | undefined;
@@ -86,24 +85,24 @@ export function Root({ forceDemo = false }: { forceDemo?: boolean } = {}) {
     return () => { unsub?.(); stopSync.current?.(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (phase.kind === 'loading') return <GateScreen><p className="sys gate-msg">CONNECTING…</p></GateScreen>;
+  if (phase.kind === 'loading') return <GateScreen><p className="gate-msg">CONNECTING…</p></GateScreen>;
   if (phase.kind === 'offline') return (
     <GateScreen>
-      <p className="sys gate-msg" style={{ color: 'var(--danger)' }}>SYSTEM OFFLINE</p>
+      <p className="gate-msg is-warn">SYSTEM OFFLINE</p>
       <p className="muted">{phase.message}. Проверь интернет и попробуй снова.</p>
       <button className="btn" onClick={() => location.reload()}>Повторить</button>
     </GateScreen>
   );
   if (phase.kind === 'signedOut') return (
     <GateScreen>
-      <h1 className="holo-title">The System</h1>
+      <h1>The System</h1>
       <p className="muted">Войди, чтобы прогресс сохранялся на всех устройствах.</p>
       <button className="btn" onClick={() => api.current?.signIn().catch(() => setPhase({ kind: 'signedOut' }))}>Войти через Google</button>
     </GateScreen>
   );
   if (phase.kind === 'onboarding') return (
     <GateScreen>
-      <h1 className="holo-title quest-title"><span className="syswin-mark" aria-hidden="true">!</span>Notification</h1>
+      <h1>Notification</h1>
       <p className="gate-msg">You have acquired the qualifications to be a Player. Will you accept?</p>
       <button className="btn" onClick={async () => { await engine!.create(phase.name); engine!.autoTick(); setPhase({ kind: 'ready' }); }}>Принять</button>
     </GateScreen>

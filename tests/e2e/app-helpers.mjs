@@ -2,10 +2,11 @@ import { openApp } from './helpers.mjs';
 import assert from 'node:assert/strict';
 
 export const NOON = '2026-11-03T09:00:00Z'; // 12:00 MSK
+const KEYS = { 'Статус': 'status', 'Сегодня': 'today', 'Задания': 'tasks', 'Отчёты': 'reports', 'Навыки': 'skills' };
 
 /** Opens the built app in demo mode with fixed clock (`&now=…` in `query` overrides it); `fn` gets { page, url }. */
-export async function withApp(query, fn, viewport) {
-  const app = await openApp(viewport ? { viewport } : {});
+export async function withApp(query, fn, options = {}) {
+  const app = await openApp(options);
   try {
     const now = /(^|&)now=/.test(query) ? '' : `&now=${NOON}`;
     await app.page.goto(`${app.url}/index.html?demo=1${now}${query}`);
@@ -17,31 +18,47 @@ export async function withApp(query, fn, viewport) {
   }
 }
 
-const KEYS = { 'Статус': 'status', 'Сегодня': 'today', 'Задания': 'tasks', 'Отчёты': 'reports', 'Навыки': 'skills' };
-/** Opens «Ещё» (Bank, Journal, Settings) via the profile button on the Status screen. */
+export const menu = (page) => page.getByRole('navigation', { name: 'Разделы' });
+/** Presses a menu button and returns the opened page. */
+export async function nav(page, name) {
+  await menu(page).getByRole('button', { name, exact: true }).click();
+  const screen = page.locator(`[data-section="${KEYS[name]}"]`);
+  await screen.waitFor();
+  return screen;
+}
+/** Opens «Ещё» (Bank, Journal, Settings) with the profile button. */
 export async function openMore(page) {
   await page.getByRole('link', { name: 'Профиль' }).click();
   const more = page.locator('[data-section="more"]');
-  await more.getByRole('heading', { name: 'Ещё' }).waitFor();
+  await more.waitFor();
   return more;
 }
-/** Clicks a menu item and returns the locator of its section in the feed. */
-export async function nav(page, name) {
-  await page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true }).click();
-  const sec = page.locator(`[data-section="${KEYS[name]}"]`);
-  // wait until the smooth scroll has settled
-  let last = NaN;
-  for (let i = 0; i < 40; i++) {
-    const top = await sec.evaluate((el) => Math.round(el.getBoundingClientRect().top));
-    if (top === last) break;
-    last = top;
-    await page.waitForTimeout(80);
+/** Opens the form of a new task or quest and fills in its name. */
+export async function newTask(page, title, kind = 'Задание') {
+  await page.getByRole('button', { name: 'Новое задание' }).click();
+  const form = page.getByRole('dialog');
+  if (kind !== 'Задание') await form.getByRole('radio', { name: kind, exact: true }).click();
+  await form.getByLabel('Название').fill(title);
+  return form;
+}
+export const waitWindow = (page, title) => page.locator('[role=status]', { hasText: title }).first().waitFor({ timeout: 10000 });
+/** Shows game events that are hard to earn in a test. */
+export const pushEvents = (page, ...events) => page.evaluate((list) => window.demoEvents.push(list), events);
+
+const STORE = 'system-demo-state';
+export const saved = (page) => page.evaluate((key) => JSON.parse(sessionStorage.getItem(key)), STORE);
+/** Changes the saved demo state and opens the app again with it. */
+export async function editSaved(page, change, query) {
+  if (!(await page.evaluate((key) => sessionStorage.getItem(key), STORE))) {
+    await (await nav(page, 'Сегодня')).getByRole('checkbox', { name: '20 страниц книги' }).click(); // any change makes the demo save itself
+    await page.waitForFunction((key) => sessionStorage.getItem(key), STORE);
   }
-  return sec;
-}
-export async function waitWindow(page, title) {
-  await page.locator('[role=status]', { hasText: title }).first().waitFor({ timeout: 10000 });
-}
-export async function dismissAll(page) {
-  await page.evaluate(() => window.__fx?.clear());
+  await page.evaluate(([key, code]) => {
+    const s = JSON.parse(sessionStorage.getItem(key));
+    new Function('s', code)(s);
+    sessionStorage.setItem(key, JSON.stringify(s));
+  }, [STORE, change]);
+  if (query) await page.goto(page.url().replace(/now=[^&#]+/, `now=${query}`));
+  await page.reload();
+  await page.locator('[data-app-ready]').waitFor();
 }

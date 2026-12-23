@@ -8,7 +8,7 @@ import { sickDaysUsed } from '../../game/evaluate';
 import type { StatCode } from '../../game/types';
 import { Field, StatPicker, Switch } from '../components/controls';
 import { CalendarSection } from '../components/CalendarSection';
-import { isLite, setLite } from '../fx/lite';
+import { setLite, useLite } from '../fx/lite';
 
 /** How many times a day a habit counts: 1 is a plain tick, more makes a counter (like water). */
 function TimesSelect({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
@@ -29,7 +29,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
   const [habitTimes, setHabitTimes] = useState(1);
   const [restriction, setRestriction] = useState('');
   const [name, setName] = useState(s.profile.name);
-  const [lite, setLiteState] = useState(isLite);
+  const lite = useLite();
   const habits = Object.values(s.habits).sort((a, b) => a.order - b.order);
   const shownStat = habitStat ?? suggestStat(habit, s.learned, 'DIS');
   const sickLeft = st.sickDaysPerMonth - sickDaysUsed(s, monthOf(todayKey(s, engine.now())));
@@ -37,7 +37,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
 
   return (
     <main className="screen">
-      <header className="screen-head"><a className="back-link" href="#/more" aria-label="Назад"><span aria-hidden="true">‹</span> Назад</a><h1 className="holo-title screen-title">Настройки</h1></header>
+      <header className="screen-head"><a className="back-link" href="#/more" aria-label="Назад"><span aria-hidden="true">‹</span> Назад</a><h1>Настройки</h1></header>
 
       <section className="panel">
         <div className="panel-body qa">
@@ -47,7 +47,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
 
       <section className="panel">
         <div className="panel-body">
-          <h2 className="holo-title quest-title"><span className="syswin-mark" aria-hidden="true">!</span>Daily Quest</h2>
+          <h2>Daily Quest</h2>
           <p className="quest-sub">Привычки на каждый день. Закрыл все — +3 DIS, 7 дней подряд — +5.</p>
           {habits.map((h) => (
             <div key={h.id} className="switch-row">
@@ -73,7 +73,7 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
 
       <section className="panel">
         <div className="panel-body">
-          <h2 className="holo-title list-title">Наказания</h2>
+          <h2>Наказания</h2>
           <p className="quest-sub">Из включённых система выбирает случайно. Без еды, сна и боли — это принцип.</p>
           {st.restrictions.map((r) => (
             <div key={r.id} className="switch-row">
@@ -101,15 +101,15 @@ export function SettingsScreen({ onSignOut }: { onSignOut?: () => void }) {
           </Field>
           <p className="hint">Больничных в этом месяце осталось: {Math.max(0, sickLeft)} из {st.sickDaysPerMonth}. Взять — на экране «Сегодня».</p>
           <div className="switch-row"><span>Звук</span><Switch checked={st.sound} label="Звук" onChange={(v) => void setSettings({ sound: v })} /></div>
-          <div className="switch-row"><span>Облегчённая графика</span><Switch checked={lite} label="Облегчённая графика" onChange={(v) => { setLite(v); setLiteState(v); }} /></div>
-          <p className="hint">Только на этом устройстве: без частиц, фоновых анимаций и размытия стекла. Для слабых телефонов и экономии батареи.</p>
+          <div className="switch-row"><span>Облегчённая графика</span><Switch checked={lite} label="Облегчённая графика" onChange={setLite} /></div>
+          <p className="hint">Только на этом устройстве: белые блоки вместо стекла, без размытия. Для слабых телефонов и экономии батареи.</p>
           {onSignOut && <button className="btn is-quiet" onClick={onSignOut}>Выйти</button>}
         </div>
       </section>
 
       <section className="panel">
         <div className="panel-body">
-          <h2 className="holo-title list-title">Google Calendar</h2>
+          <h2>Google Calendar</h2>
           <CalendarSection demo={demo} />
         </div>
       </section>

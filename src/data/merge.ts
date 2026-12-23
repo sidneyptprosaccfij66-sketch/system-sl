@@ -34,6 +34,7 @@ export interface DayPatch {
   set: { sick?: boolean; evaluated?: boolean; bonusLedgerId?: string | null; evaluatedBy?: DayRecord['evaluatedBy'] | null };
   addDone: string[];
   removeDone: string[];
+  addReviewed: string[];
   maps: Record<MapKey, Record<string, string | number | null>>;
 }
 
@@ -57,6 +58,7 @@ export function dayPatch(before: DayRecord | undefined, after: DayRecord): DayPa
     set,
     addDone: after.habitsDone.filter((h) => !was.has(h)),
     removeDone: [...was].filter((h) => !now.has(h)),
+    addReviewed: (after.reviewed ?? []).filter((t) => !b.reviewed?.includes(t)),
     maps: { habitLedger: mapDiff(b.habitLedger, after.habitLedger), streakLedger: mapDiff(b.streakLedger, after.streakLedger), streaks: mapDiff(b.streaks, after.streaks), counts: mapDiff(b.counts, after.counts) },
   };
 }
@@ -69,6 +71,7 @@ export function applyDayPatch(stored: DayRecord | undefined, p: DayPatch): DayRe
   if (p.set.bonusLedgerId !== undefined) { if (p.set.bonusLedgerId === null) delete next.bonusLedgerId; else next.bonusLedgerId = p.set.bonusLedgerId; }
   if (p.set.evaluatedBy !== undefined) { if (p.set.evaluatedBy === null) delete next.evaluatedBy; else next.evaluatedBy = p.set.evaluatedBy; }
   next.habitsDone = [...new Set([...base.habitsDone, ...p.addDone])].filter((h) => !p.removeDone.includes(h));
+  if (p.addReviewed.length) next.reviewed = [...new Set([...(base.reviewed ?? []), ...p.addReviewed])];
   for (const key of ['habitLedger', 'streakLedger', 'streaks', 'counts'] as MapKey[]) {
     for (const [k, v] of Object.entries(p.maps[key] ?? {})) {
       if (v === null) delete (next[key] as any)[k];

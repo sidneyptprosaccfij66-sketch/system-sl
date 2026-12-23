@@ -194,3 +194,17 @@ export function rememberStat(s: GameState, _ctx: Ctx, title: string, stat: StatC
   c.learned = learn(s.learned, title, stat);
   return { changes: c, events: [] };
 }
+
+/** Undoes deleteTask: the task comes back as it was. */
+export function restoreTask(s: GameState, _ctx: Ctx, task: Task): Outcome {
+  const c = emptyChanges(), cal = s.profile.settings.calendar, id = task.calendarEventId;
+  const back = { ...task };
+  if (id) {
+    // The event is already gone from Google: the task gets a new one at the next sync.
+    if (task.source === 'manual' && !cal.pendingDeletes?.includes(id)) { delete back.calendarEventId; delete back.calendarSig; }
+    const without = (list?: string[]) => list?.filter((x) => x !== id);
+    c.profile = { ...s.profile, settings: { ...s.profile.settings, calendar: { ...cal, pendingDeletes: without(cal.pendingDeletes), dismissed: without(cal.dismissed) } } };
+  }
+  c.put.tasks = [back];
+  return { changes: c, events: [] };
+}

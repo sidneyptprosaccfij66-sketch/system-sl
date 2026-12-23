@@ -13,7 +13,7 @@ test('idea bank filters by all selected tags; taking an idea creates a side ques
   await page.getByRole('link', { name: 'Назад' }).click();
   const tasks = await nav(page, 'Задания');
   await tasks.getByRole('tab', { name: 'Квесты' }).click();
-  await tasks.locator('[data-quest]', { hasText: 'Сделать домашний лимонад' }).waitFor();
+  await tasks.getByText('Сделать домашний лимонад').waitFor();
 }));
 
 test('a habit added in settings appears in the daily quest', () => withApp('', async ({ page }) => {
@@ -35,8 +35,8 @@ test('a habit can count several times a day: new with a count, and an existing o
   await page.getByLabel('Раз за день: 20 страниц книги').selectOption('3');
   await page.getByRole('link', { name: 'Назад' }).click();
   const today = await nav(page, 'Сегодня');
-  await today.getByRole('button', { name: 'Добавить стакан, выпито 0 из 4' }).waitFor();
-  await today.getByRole('button', { name: 'Добавить стакан, выпито 0 из 3' }).waitFor();
+  await today.getByRole('button', { name: 'Вода дома: добавить, сейчас 0 из 4' }).waitFor();
+  await today.getByRole('button', { name: '20 страниц книги: добавить, сейчас 0 из 3' }).waitFor();
   assert.equal(await today.getByRole('checkbox', { name: '20 страниц книги' }).count(), 0);
 }));
 
@@ -58,5 +58,5 @@ test('journal lists a completed task', () => withApp('', async ({ page }) => {
   await page.waitForFunction((el) => el.getAttribute('aria-checked') === 'true', await box.elementHandle());
   const more = await openMore(page);
   await more.getByRole('link', { name: /Журнал/ }).click();
-  await page.locator('[data-ledger]', { hasText: '+2 DIS' }).first().waitFor();
+  await page.getByRole('listitem').filter({ hasText: 'Разобрать стол' }).getByText('+2 DIS').waitFor();
 }));

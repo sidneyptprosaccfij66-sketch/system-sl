@@ -4,7 +4,7 @@ import { createIdea, deleteIdea, filterIdeas, takeIdea } from '../../game/ideas'
 import { createRecurring, deleteRecurring } from '../../game/recurring';
 import { suggestStat } from '../../game/classifier';
 import type { Rank, RecurringTemplate } from '../../game/types';
-import { GateBadge } from '../fx/gateBadge';
+import { GateBadge } from '../components/GateBadge';
 import { Field, RankPicker } from '../components/controls';
 
 const EVERY: Record<RecurringTemplate['every'], string> = { week: 'Каждую неделю', '2weeks': 'Раз в 2 недели', month: 'Раз в месяц' };
@@ -27,10 +27,10 @@ export function BankScreen() {
 
   return (
     <main className="screen">
-      <header className="screen-head"><a className="back-link" href="#/more" aria-label="Назад"><span aria-hidden="true">‹</span> Назад</a><h1 className="holo-title screen-title">Банк</h1></header>
+      <header className="screen-head"><a className="back-link" href="#/more" aria-label="Назад"><span aria-hidden="true">‹</span> Назад</a><h1>Банк</h1></header>
       <section className="panel">
         <div className="panel-body">
-          <h2 className="holo-title list-title">Повторяющиеся</h2>
+          <h2>Повторяющиеся</h2>
           {Object.values(s.recurring).length === 0 && <p className="empty">Например, генеральная уборка каждую субботу.</p>}
           <div className="list">
             {Object.values(s.recurring).map((r) => (
@@ -65,7 +65,7 @@ export function BankScreen() {
 
       <section className="panel">
         <div className="panel-body">
-          <h2 className="holo-title list-title">Побочки</h2>
+          <h2>Побочки</h2>
           {allTags.length > 0 && <div className="seg" aria-label="Теги" style={{ marginTop: 12 }}>
             {allTags.map((t) => <button key={t} type="button" className="seg-btn" aria-pressed={tags.includes(t)} onClick={() => toggleTag(t)}>{t}</button>)}
           </div>}
@@ -74,7 +74,7 @@ export function BankScreen() {
             {ideas.map((i) => (
               <div key={i.id} className="row" data-idea={i.id}>
                 <span className="row-title">{i.title}<span className="row-sub">{i.tags.join(', ')}</span></span>
-                <button className="btn is-quiet" style={{ minHeight: 36 }} onClick={() => void engine.run((st, c) => takeIdea(st, c, i.id, suggestStat(i.title, st.learned, 'CHA'), 'C'))}>Взять</button>
+                <button className="btn is-quiet" onClick={() => void engine.run((st, c) => takeIdea(st, c, i.id, suggestStat(i.title, st.learned, 'CHA'), 'C'))}>Взять</button>
                 <button className="icon-btn" aria-label={`Удалить: ${i.title}`} onClick={() => void engine.run((st, c) => deleteIdea(st, c, i.id))}>✕</button>
               </div>
             ))}

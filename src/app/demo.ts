@@ -10,7 +10,7 @@ import { checkSkillUnlocks } from '../game/skills';
 import { todayKey } from '../game/state';
 import { addDays } from '../game/time';
 import type { GameState as GS } from '../game/state';
-import type { DayRecord, Report } from '../game/types';
+import type { DayRecord, Photo, Report } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
@@ -25,6 +25,11 @@ export function readDemoParams(search: string): DemoParams {
   if (Number.isInteger(level) && level >= 1 && level <= 120) p.level = level;
   return p;
 }
+
+/** Six random pictures from picsum.photos for the week of the demo reports. */
+const DEMO_PHOTOS: Photo[] = ['02', '03', '03', '04', '04', '05'].map((day, i) => ({
+  id: `demo-photo-${i + 1}`, day: `2026-12-${day}`, data: `https://picsum.photos/seed/system-${i + 1}/600/600`, createdAt: i,
+}));
 
 /** Evening reports of days 2–5 (2–5 December 2026), loaded as history through the bridge. */
 const demoReport = (n: number, day: string, total: number, sleep: [string, string, number, number], r: Partial<Report>): Report => ({
@@ -93,7 +98,7 @@ export function createDemoState(now: number, withPenalty = false, level = 12): G
   }
   s = { ...s, skills: { ...s.skills, 'sk-pullups': { ...s.skills['sk-pullups'], currentLevel: 2, unlockedNotified: true }, 'sk-handstand': { ...s.skills['sk-handstand'], unlockedNotified: true } } };
   s = applyChanges(s, checkSkillUnlocks(s).changes);
-  s = { ...s, reports: Object.fromEntries(DEMO_REPORTS.map((r) => [r.day, r])) };
+  s = { ...s, reports: Object.fromEntries(DEMO_REPORTS.map((r) => [r.day, r])), photos: Object.fromEntries(DEMO_PHOTOS.map((p) => [p.id, p])) };
   if (withPenalty) {
     s = { ...s, penalties: { p1: { id: 'p1', forDay: addDays(today, -1), targetDay: today, issuedAt: now - 3600e3, severity: 'medium', score: 5,
       reasons: [{ refId: 'daily', title: 'Ежедневный квест не закрыт', points: 5 }], restrictions: ['Без YouTube'], activeUntil: now + 6 * 3600e3, status: 'active' } } };

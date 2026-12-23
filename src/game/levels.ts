@@ -15,13 +15,11 @@ export function levelFromXp(xp: number): number {
   return L;
 }
 
+/** The level each rank starts at. */
+export const RANK_FROM: Record<Rank, number> = { E: 1, D: 10, C: 20, B: 35, A: 50, S: 75 };
+
 export function hunterRank(level: number): Rank {
-  if (level >= 75) return 'S';
-  if (level >= 50) return 'A';
-  if (level >= 35) return 'B';
-  if (level >= 20) return 'C';
-  if (level >= 10) return 'D';
-  return 'E';
+  return (['S', 'A', 'B', 'C', 'D'] as const).find((r) => level >= RANK_FROM[r]) ?? 'E';
 }
 
 /** Total stat points required to reach stat level `L` (level 1 = 0 points). */

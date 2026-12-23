@@ -1,9 +1,10 @@
-// "Облегчённая графика": a per-device switch (localStorage) for weak phones.
-// Turns off glass blur (cards become solid), drifting background glows and endless
-// ambient animations; one-off effects (system windows, level-up) stay.
+// «Облегчённая графика»: a per-device switch (localStorage) for weak phones.
+// White cards instead of glass, no blur anywhere (html.lite in the styles).
 // `?lite=1` in the address turns it on for this page load (tests, quick checks).
+import { useSyncExternalStore } from 'react';
+
 const KEY = 'system.lite';
-export const LITE_EVENT = 'system-lite';
+const LITE_EVENT = 'system-lite';
 
 export function isLite(): boolean {
   try {
@@ -21,3 +22,6 @@ export function setLite(on: boolean): void {
   applyLite(on);
   window.dispatchEvent(new Event(LITE_EVENT));
 }
+
+const watch = (run: () => void) => { window.addEventListener(LITE_EVENT, run); return () => window.removeEventListener(LITE_EVENT, run); };
+export const useLite = () => useSyncExternalStore(watch, isLite);

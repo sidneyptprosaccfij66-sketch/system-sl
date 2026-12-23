@@ -1,52 +1,43 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav, openMore } from './app-helpers.mjs';
+import { withApp, menu, nav, openMore } from './app-helpers.mjs';
 
-for (const vp of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`menu scrolls the feed to each section; nothing overflows at ${vp.width}px`, () => withApp('', async ({ page }) => {
+for (const [width, height] of [[320, 568], [390, 844], [430, 932], [1440, 900]]) {
+  test(`the menu opens every page from its top; nothing is wider than the screen at ${width}px`, () => withApp('', async ({ page }) => {
     for (const [name, hash] of [['Навыки', '#/skills'], ['Сегодня', '#/today'], ['Отчёты', '#/reports'], ['Задания', '#/tasks'], ['Статус', '#/status']]) {
-      const sec = await nav(page, name);
-      await page.waitForFunction((h) => location.hash === h, hash);
-      await page.waitForFunction((el) => Math.abs(el.getBoundingClientRect().top) < 120, await sec.elementHandle());
+      const screen = await nav(page, name);
+      assert.equal(await page.evaluate(() => location.hash), hash);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.equal(await menu(page).locator('[aria-current=page]').textContent(), name);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow at ${name}`);
+      await screen.getByRole('main').waitFor();
+      await page.mouse.wheel(0, 600);
     }
-  }, vp));
+    for (const sub of ['more', 'more/bank', 'more/journal', 'more/settings']) {
+      await page.evaluate((r) => { location.hash = `#/${r}`; }, sub);
+      await page.locator(`[data-section="${sub}"]`).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow at ${sub}`);
+    }
+  }, { viewport: { width, height } }));
 }
 
-test('the tab bar has five glass tabs, 64 px high and 16 px above the bottom', () => withApp('', async ({ page }) => {
-  const bar = page.getByRole('navigation', { name: 'Разделы' });
-  const labels = await bar.getByRole('link').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
-  assert.deepEqual(labels, ['Статус', 'Сегодня', 'Задания', 'Отчёты', 'Навыки']);
-  const m = await bar.evaluate((el) => {
-    const b = el.getBoundingClientRect();
-    const icon = el.querySelector('svg');
-    return { h: b.height, bottom: innerHeight - b.bottom, icon: icon.getBoundingClientRect().width, stroke: icon.getAttribute('stroke-width') };
-  });
-  assert.equal(Math.round(m.h), 64);
-  assert.equal(Math.round(m.bottom), 16);
-  assert.equal(Math.round(m.icon), 20);
-  assert.equal(m.stroke, '1.6');
+test('the menu has five buttons, each at least 44 px high, and floats above the bottom', () => withApp('', async ({ page }) => {
+  const buttons = menu(page).getByRole('button');
+  assert.deepEqual(await buttons.allTextContents(), ['Статус', 'Сегодня', 'Задания', 'Отчёты', 'Навыки']);
+  for (const h of await buttons.evaluateAll((all) => all.map((b) => b.offsetHeight))) assert.ok(h >= 44);
+  assert.equal(await menu(page).evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().bottom)), 12);
 }));
 
-test('the reports tab opens the reports section and is marked current', () => withApp('', async ({ page }) => {
-  const reports = await nav(page, 'Отчёты');
-  await reports.getByRole('heading', { name: 'Отчёты' }).waitFor();
-  await page.waitForTimeout(400); // let the scroll spy settle
-  const link = page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name: 'Отчёты', exact: true });
-  assert.equal(await link.getAttribute('aria-current'), 'page');
-  assert.equal(await page.evaluate(() => location.hash), '#/reports');
-}));
-
-test('scrolling the feed highlights the current section in the menu', () => withApp('', async ({ page }) => {
-  await page.locator('[data-section="skills"]').scrollIntoViewIfNeeded();
-  await page.evaluate(() => document.querySelector('[data-section="skills"]').scrollIntoView({ block: 'start' }));
-  const link = page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name: 'Навыки', exact: true });
-  await page.waitForFunction((el) => el.getAttribute('aria-current') === 'page', await link.elementHandle());
+test('back in the browser returns to the previous page', () => withApp('', async ({ page }) => {
+  await nav(page, 'Сегодня');
+  await nav(page, 'Навыки');
+  await page.goBack();
+  await page.locator('[data-section="today"]').waitFor();
 }));
 
 test('the profile button opens «Ещё»; settings open as a separate page with a way back', () => withApp('', async ({ page }) => {
   const more = await openMore(page);
-  await page.waitForFunction(() => location.hash === '#/more');
+  assert.equal(await menu(page).locator('[aria-current=page]').count(), 0);
   await more.getByRole('link', { name: /Настройки/ }).click();
   await page.getByRole('heading', { name: 'Настройки' }).waitFor();
   await page.getByRole('link', { name: 'Назад' }).click();

@@ -8,10 +8,10 @@ export const { chromium } = require('playwright');
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Starts a server over dist/ and a browser; blocks every non-local request. */
-export async function openApp({ viewport = { width: 390, height: 844 }, reducedMotion = 'no-preference', dir = 'dist' } = {}) {
+export async function openApp({ viewport = { width: 390, height: 844 }, reducedMotion = 'no-preference', hasTouch = false, dir = 'dist' } = {}) {
   const server = await startServer(path.join(root, dir));
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport, reducedMotion });
+  const context = await browser.newContext({ viewport, reducedMotion, hasTouch });
   const errors = [];
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort());
   const page = await context.newPage();

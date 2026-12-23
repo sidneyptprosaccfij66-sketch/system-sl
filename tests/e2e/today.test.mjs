@@ -1,29 +1,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav, waitWindow } from './app-helpers.mjs';
+import { withApp, nav, newTask, saved, editSaved, waitWindow } from './app-helpers.mjs';
 
-const intPoints = (page) => page.locator('[data-stat="INT"]').getAttribute('data-points').then(Number);
+const intPoints = async (page) => (await saved(page)).profile.totals.stats.INT;
+const EVENING = "for (const t of Object.values(s.tasks)) t.createdAt -= 86400e3;"; // planned the day before
 
-test('quick add suggests the stat; completing awards points; unchecking reverts', () => withApp('', async ({ page }) => {
-  const before = await intPoints(page);
+test('a new task gets its stat from the name; ticking it gives points, unticking takes them back', () => withApp('', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
-  await today.getByLabel('Новое задание').fill('Лаба по ИСиТ');
-  await today.getByRole('button', { name: 'Характеристика: INT' }).waitFor();
-  await today.getByRole('radio', { name: 'Сложность C' }).click();
-  await today.getByRole('button', { name: 'Добавить', exact: true }).click();
-  await today.getByRole('checkbox', { name: 'Лаба по ИСиТ', exact: true }).click();
+  const form = await newTask(page, 'Лаба по матану');
+  assert.equal(await form.getByRole('radio', { name: /^INT/ }).getAttribute('aria-checked'), 'true');
+  await form.getByRole('radio', { name: 'Сложность C' }).click();
+  await form.getByRole('button', { name: 'Добавить', exact: true }).click();
+  const box = today.getByRole('checkbox', { name: 'Лаба по матану' });
+  await box.waitFor();
+  const before = await intPoints(page);
+  await box.click();
   await waitWindow(page, 'QUEST COMPLETED');
-  await page.waitForFunction((b) => Number(document.querySelector('[data-stat="INT"]').dataset.points) === b + 3, before);
   assert.equal(await intPoints(page), before + 3);
-  await today.getByRole('checkbox', { name: 'Лаба по ИСиТ', exact: true }).click();
-  assert.equal(await intPoints(page), before);
+  await box.click();
+  await page.waitForFunction((b) => JSON.parse(sessionStorage.getItem('system-demo-state')).profile.totals.stats.INT === b, before);
 }));
 
 test('closing every habit completes the daily quest', () => withApp('', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
   await today.getByRole('checkbox', { name: '20 страниц книги' }).click();
   await today.getByRole('checkbox', { name: 'Без сладкого после 18:00' }).click();
-  for (let i = 0; i < 3; i++) await today.getByRole('button', { name: /Добавить стакан/ }).click();
+  for (let i = 0; i < 3; i++) await today.getByRole('button', { name: `Вода: добавить, сейчас ${3 + i} из 6` }).click();
   await waitWindow(page, 'DAILY QUEST COMPLETED');
 }));
 
@@ -33,61 +35,76 @@ test('no habits → hint to add them', () => withApp('&fresh=1', async ({ page }
   await today.getByText('Добавь привычки в Настройках').waitFor();
 }));
 
-test('penalty banner shows on Status and Today', () => withApp('&penalty=1', async ({ page }) => {
-  await page.getByText('PENALTY ZONE').first().waitFor();
+test('an active penalty is on Status and Today', () => withApp('&penalty=1', async ({ page }) => {
+  await page.getByRole('heading', { name: 'Без YouTube' }).waitFor();
   await nav(page, 'Сегодня');
-  await page.getByText('PENALTY ZONE').first().waitFor();
+  await page.getByRole('heading', { name: 'Без YouTube' }).waitFor();
 }));
 
-test('water: «Добавить стакан» is at least 44×44 and counts glasses', () => withApp('', async ({ page }) => {
+test('water: buttons of 44 px or more, the tank is a slider for the keyboard', () => withApp('', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
-  const btn = today.getByRole('button', { name: /Добавить стакан/ });
-  const b = await btn.boundingBox();
+  const b = await today.getByRole('button', { name: /Вода: добавить/ }).boundingBox();
   assert.ok(b.width >= 44 && b.height >= 44, `button ${b.width}×${b.height}`);
-  await today.getByText('3 из 6').waitFor();
-  await btn.click();
-  await today.getByText('4 из 6').waitFor();
+  const tank = today.getByRole('slider', { name: /Вода/ });
+  assert.equal(await tank.getAttribute('aria-valuenow'), '3');
+  await tank.press('ArrowUp');
+  await today.getByRole('button', { name: 'Вода: добавить, сейчас 4 из 6' }).waitFor();
 }));
 
-test('a long quest title takes at most two lines and the checkbox keeps its 44 px zone', () => withApp('', async ({ page }) => {
+test('a long name wraps inside its row and the checkbox keeps 44 px', () => withApp('', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
-  const title = 'Очень длинное название квеста, '.repeat(5).slice(0, 120);
-  await today.getByLabel('Новое задание').fill(title);
-  await today.getByLabel('С: часы').selectOption('15');
-  await today.getByLabel('С: минуты').selectOption('00');
-  await today.getByRole('button', { name: 'Добавить', exact: true }).click();
-  const row = today.locator('.quest-row', { hasText: title.slice(0, 30) });
-  await row.waitFor();
-  const m = await row.evaluate((el) => {
-    const t = el.querySelector('.qr-title');
-    const cs = getComputedStyle(t);
-    const box = el.querySelector('[role=checkbox]').getBoundingClientRect();
-    return { h: t.clientHeight, lh: parseFloat(cs.lineHeight), check: box.width, boxLeft: box.left, titleRight: t.getBoundingClientRect().right };
-  });
-  assert.ok(m.h <= 2 * m.lh + 1, `title ${m.h}px vs line ${m.lh}px`);
-  assert.equal(Math.round(m.check), 44);
-  assert.ok(m.boxLeft >= m.titleRight, 'the checkbox sits to the right of the title');
+  const title = 'Оченьдлинноеназваниебезпробелов'.repeat(4);
+  await (await newTask(page, title)).getByRole('button', { name: 'Добавить', exact: true }).click();
+  const box = today.getByRole('checkbox', { name: title });
+  await box.waitFor();
+  assert.equal(await box.evaluate((el) => el.offsetWidth), 44);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }));
 
-// The «now» line in «План дня» stands at the current time: 12:45 MSK is halfway through «Пара» (12:00–13:30).
-test('the now line moves with the time inside the running block and does not blink', () => withApp('&now=2026-11-03T09:45:00Z', async ({ page }) => {
+test('the running task is on its own card, with the time left', () => withApp('&now=2026-11-03T09:45:00Z', async ({ page }) => {
   const today = await nav(page, 'Сегодня');
-  const line = today.locator('.now-line');
-  await line.waitFor();
-  const m = await today.evaluate((sec) => {
-    const row = [...sec.querySelectorAll('.quest-row')].find((r) => r.textContent.includes('Пара: Управление данными'));
-    const r = row.getBoundingClientRect();
-    const l = sec.querySelector('.now-line').getBoundingClientRect();
-    return { share: (l.top + l.height / 2 - r.top) / r.height, blink: sec.querySelector('.now-line').getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).length };
-  });
-  assert.ok(Math.abs(m.share - 0.5) < 0.06, `line at ${Math.round(m.share * 100)}% of the block`);
-  assert.equal(m.blink, 0);
-  assert.equal(await line.getAttribute('aria-hidden'), 'true');
+  const card = today.getByRole('region', { name: 'Сейчас' });
+  await card.getByText('Сейчас, до 13:30').waitFor();
+  await card.getByText('Осталось 45 мин').waitFor();
+  await card.getByRole('checkbox', { name: 'Пара: Управление данными' }).click();
+  await today.getByRole('region', { name: 'Далее' }).getByText('Тренировка: ноги и спина').waitFor(); // gives way to the next one
+  await today.locator('.n-plan').getByRole('checkbox', { name: 'Пара: Управление данными', checked: true }).waitFor();
 }));
 
-test('the XP-for-today counter is announced politely',() => withApp('', async ({ page }) => {
+test('the morning review: what stays and what is put off survives a reload', () => withApp('&now=2026-11-03T05:30:00Z', async ({ page }) => {
+  await editSaved(page, EVENING);
   const today = await nav(page, 'Сегодня');
-  const chip = today.locator('.xp-today');
-  assert.equal(await chip.getAttribute('aria-live'), 'polite');
-  assert.match(await chip.textContent(), /\+\d+ XP за день/);
+  const review = today.locator('.n-morning');
+  await review.getByText('4 дела, перенести можно до 12:00').waitFor();
+  await review.getByRole('button', { name: 'Оставить: Лаба по ИСиТ: отчёт и защита' }).click();
+  await today.locator('.n-plan').getByText('Лаба по ИСиТ').or(today.getByRole('region', { name: 'Далее' }).getByText('Лаба по ИСиТ')).first().waitFor();
+  await review.getByRole('button', { name: 'Завтра: Позвонить родителям' }).click();
+  await waitWindow(page, 'Перенесено на завтра');
+  await page.reload();
+  await page.locator('[data-app-ready]').waitFor();
+  await review.getByText('2 дела').waitFor();
+  assert.equal(await review.getByText('Лаба по ИСиТ').count(), 0);
+  const call = Object.values((await saved(page)).tasks).find((t) => t.title === 'Позвонить родителям');
+  assert.equal(call.dueDay, '2026-11-04');
+  await review.getByRole('button', { name: 'Оставить все' }).click();
+  await review.waitFor({ state: 'detached' });
+  assert.equal((await saved(page)).days['2026-11-03'].reviewed.length, 3);
+}));
+
+test('the morning review ends at noon', () => withApp('', async ({ page }) => {
+  await editSaved(page, EVENING);
+  await nav(page, 'Сегодня');
+  assert.equal(await page.locator('.n-morning').count(), 0);
+}));
+
+test('a reminder comes ten minutes before a task and leads to Today', () => withApp('&now=2026-11-03T14:50:05Z', async ({ page }) => {
+  await waitWindow(page, 'Тренировка: ноги и спина');
+  await page.getByRole('button', { name: 'Открыть', exact: true }).click();
+  await page.locator('[data-section="today"]').waitFor();
+}));
+
+test('the XP of the day is announced politely', () => withApp('', async ({ page }) => {
+  const today = await nav(page, 'Сегодня');
+  const xp = today.locator('.n-plan [aria-live=polite]');
+  assert.match(await xp.textContent(), /\+\d+/);
 }));

@@ -1,64 +1,36 @@
+// Game events: toasts and full-screen scenes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openApp } from './helpers.mjs';
+import { withApp, pushEvents, waitWindow } from './app-helpers.mjs';
 
-async function withProto(opts, fn) {
-  const app = await openApp({ dir: 'dist-proto', ...opts });
-  try {
-    await app.page.goto(`${app.url}/index.html`);
-    await fn(app);
-    assert.deepEqual(app.errors, []);
-  } finally {
-    await app.close();
-  }
-}
+const DONE = { type: 'QUEST_COMPLETED', taskId: 't', title: 'Лаба', xp: 30, points: 3, stat: 'INT' };
 
-test('completing a task shows QUEST COMPLETED window that closes by itself', () => withProto({}, async ({ page }) => {
-  await page.getByRole('button', { name: 'Выполнить задание' }).click();
-  const win = page.locator('[role=status]', { hasText: 'QUEST COMPLETED' });
-  await win.waitFor({ state: 'visible', timeout: 3000 });
-  await win.waitFor({ state: 'detached', timeout: 12000 });
+test('a toast tells about the quest and goes away by itself', () => withApp('', async ({ page }) => {
+  await pushEvents(page, DONE);
+  await waitWindow(page, 'QUEST COMPLETED');
+  await page.locator('.n-toast').waitFor({ state: 'detached', timeout: 6000 });
 }));
 
-test('level up opens the LEVEL UP window; «Продолжить» closes it', () => withProto({}, async ({ page }) => {
-  await page.getByRole('button', { name: 'Level up' }).click();
-  const win = page.getByRole('dialog', { name: /LEVEL UP/ });
-  await win.getByText('LEVEL UP', { exact: true }).waitFor({ timeout: 3000 });
-  await win.getByRole('heading', { name: /^Уровень \d+$/ }).waitFor();
-  await win.getByText(/^Ранг [EDCBAS]/).waitFor();
-  await win.getByText('Всего XP').waitFor();
-  await win.getByText(/^До уровня \d+$/).waitFor();
-  const badge = win.locator('.lvl-badge');
-  assert.equal(await badge.evaluate((el) => el.offsetWidth), 230); // layout size; the pop-in scales it .92 → 1
-  await page.waitForTimeout(3500); // the window waits for the player, it does not close by itself
-  const go = win.getByRole('button', { name: 'Продолжить' });
-  const b = await go.boundingBox();
-  assert.ok(b.height >= 44);
+test('level up waits for «Продолжить», then the new rank is shown', () => withApp('', async ({ page }) => {
+  await pushEvents(page, { type: 'LEVEL_UP', from: 19, to: 20 }, { type: 'RANK_UP', from: 'D', to: 'C' });
+  const level = page.getByRole('dialog', { name: 'Новый уровень 20' });
+  await level.waitFor();
+  await page.waitForTimeout(3000);
+  const go = level.getByRole('button', { name: 'Продолжить' });
+  assert.ok((await go.boundingBox()).height >= 44);
   await go.click();
-  await win.waitFor({ state: 'detached', timeout: 3000 });
+  const rank = page.getByRole('dialog', { name: 'Новый ранг C' });
+  await rank.waitFor();
+  await page.keyboard.press('Escape');
+  await rank.waitFor({ state: 'detached' });
 }));
 
-test('rank up uses the same window with the new crest in the centre', () => withProto({}, async ({ page }) => {
-  await page.getByRole('button', { name: 'Rank up' }).click();
-  const win = page.getByRole('dialog', { name: /RANK UP/ });
-  await win.getByRole('img', { name: /^Ранг [EDCBAS]$/ }).waitFor({ timeout: 3000 });
-  await win.getByRole('button', { name: 'Продолжить' }).click();
-  await win.waitFor({ state: 'detached', timeout: 3000 });
-}));
-
-test('penalty plays the PENALTY scene', () => withProto({}, async ({ page }) => {
-  await page.getByRole('button', { name: 'Штраф' }).click();
-  await page.locator('.scene-penalty', { hasText: 'PENALTY' }).waitFor({ timeout: 3000 });
-}));
-
-test('reduced motion still shows the same messages', () => withProto({ reducedMotion: 'reduce' }, async ({ page }) => {
-  await page.getByRole('button', { name: 'Выполнить задание' }).click();
-  await page.locator('[role=status]', { hasText: 'QUEST COMPLETED' }).waitFor({ timeout: 3000 });
-  await page.getByRole('button', { name: 'Level up' }).click();
-  await page.getByRole('dialog', { name: /LEVEL UP/ }).waitFor({ timeout: 6000 });
-}));
-
-test('prototype has no horizontal scroll on phone width', () => withProto({}, async ({ page }) => {
-  const ok = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  assert.ok(ok);
-}));
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`a penalty takes the whole screen (motion: ${reducedMotion})`, () => withApp('&penalty=1', async ({ page }) => {
+    await pushEvents(page, { type: 'PENALTY', penaltyId: 'p1' });
+    const scene = page.getByRole('dialog', { name: 'Штраф' });
+    await scene.getByText('Без YouTube').waitFor();
+    await scene.getByRole('button', { name: 'Принято' }).click();
+    await scene.waitFor({ state: 'detached' });
+  }, { reducedMotion }));
+}

@@ -23,5 +23,5 @@
       "csstype": ["./vendor/types/csstype/index.d.ts"]
     }
   },
-  "include": ["src", "prototype", "tests", "vendor/types/global.d.ts"]
+  "include": ["src", "tests", "vendor/types/global.d.ts"]
 }
