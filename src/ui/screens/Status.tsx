@@ -28,11 +28,10 @@ export function StatusScreen() {
       <Head over={longDateCap(day)} title={`Привет, ${s.profile.name}`} />
 
       <section className="card n-hero" aria-label={`Уровень ${xp.level}, ранг ${hunterRank(xp.level)}`}>
-        <div className="n-between n-dim"><span>Уровень</span><span>Ранг</span></div>
+        <div className="n-between n-dim"><span>Уровень</span><span>{rankHint(xp.level)}</span></div>
         <div className="n-between n-huge"><strong><Num id="level" value={xp.level} /></strong><strong>{hunterRank(xp.level)}</strong></div>
         <Ticks fills={tickFills(xp.into, xp.needed)} className="is-tall" />
         <div className="n-between"><b><Num id="xp" value={xp.into} /> / {xp.needed.toLocaleString('ru-RU')} XP</b><span className="n-dim">ещё {(xp.needed - xp.into).toLocaleString('ru-RU')} до {xp.level + 1}</span></div>
-        <p className="n-dim">{rankHint(xp.level)}</p>
       </section>
 
       <section className="card" aria-label="Неделя">
@@ -67,7 +66,6 @@ export function StatusScreen() {
             );
           })}
         </div>
-        <p className="n-small">Одно деление — одно очко до следующего уровня.</p>
       </section>
     </main>
   );

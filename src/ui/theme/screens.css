@@ -13,7 +13,6 @@
 .n-head { display: flex; align-items: flex-end; gap: 8px; min-height: 60px; padding: 0 4px 4px; }
 .n-head > div { flex: 1; min-width: 0; }
 .is-status .n-head h1 { font-size: var(--n-3); letter-spacing: -.02em; line-height: 1.4; }
-.is-status .n-head { min-height: 44px; }
 .n-avatar, .n-add { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; }
 .n-avatar { background: var(--track); font-weight: 600; font-size: var(--n-3); }
 .n-add { background: var(--text); color: white; }
@@ -32,7 +31,6 @@
 .n-huge strong { font-size: var(--n-6); line-height: 1.05; letter-spacing: -.06em; }
 .n-huge strong:last-child { letter-spacing: 0; margin-right: -4px; }
 .n-hero .n-ticks { margin: 14px 0 12px; }
-.n-hero > p { margin-top: 4px; text-align: right; }
 .n-link { align-items: center; margin: -10px 0; min-height: 44px; }
 .n-link > span { display: flex; align-items: center; gap: 4px; margin-right: -6px; }
 .n-week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 16px -6px 0; }
@@ -41,9 +39,22 @@
 .n-week .is-closed b { background: var(--text); color: white; }
 .n-week [aria-current] b { box-shadow: inset 0 0 0 2px var(--accent); }
 .n-week [aria-current] { color: var(--accent-text); font-weight: 600; }
-.n-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; margin: 14px 0 16px; }
+.n-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; margin-top: 14px; }
 .n-stats strong { font-size: var(--n-4); line-height: 1.2; letter-spacing: -.03em; }
 .n-stats .n-ticks { margin: 4px 0 6px; }
+/* The whole page fits the screen: --s is the height left over after the tightest layout, shared out by the sizes below. */
+.is-status { --svh: 100vh; --s: clamp(0px, calc((var(--svh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 639px) * .9), 180px); gap: calc(8px + var(--s) * .022); padding-top: max(calc(8px + var(--s) * .044), env(safe-area-inset-top)); padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+@supports (height: 100svh) { .is-status { --svh: 100svh; } }
+.is-status .card { padding-block: calc(11px + var(--s) * .05); }
+.is-status .n-head { min-height: 44px; padding-bottom: 0; }
+.is-status .n-huge strong { font-size: calc(42px + var(--s) * .166); }
+.is-status .n-hero .n-ticks { height: calc(12px + var(--s) * .088); margin: calc(8px + var(--s) * .033) 0 calc(8px + var(--s) * .022); }
+.is-status .n-week { margin-top: calc(8px + var(--s) * .044); }
+.is-status .n-week li { gap: calc(2px + var(--s) * .022); }
+.is-status .n-week b { width: calc(30px + var(--s) * .033); height: calc(30px + var(--s) * .033); }
+.is-status .n-stats { margin-top: calc(6px + var(--s) * .044); row-gap: calc(8px + var(--s) * .066); }
+.is-status .n-stats strong { font-size: calc(20px + var(--s) * .011); }
+.is-status .n-stats .n-ticks { margin: calc(2px + var(--s) * .011) 0 calc(3px + var(--s) * .016); }
 
 /* The task that runs now */
 .n-focus { display: grid; }

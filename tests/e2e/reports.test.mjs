@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav, editSaved } from './app-helpers.mjs';
+import { withApp, nav, saved, editSaved } from './app-helpers.mjs';
 
 const DEC6 = '&now=2026-12-06T09:00:00Z'; // 12:00 MSK, the demo has evening reports for 2–5 December
 const selected = (sec) => sec.getByRole('tab', { selected: true }).textContent();
@@ -77,6 +77,19 @@ test('a photo added to a day opens on a tap and can be deleted there', () => wit
   assert.ok(box.y + box.height <= 845 && box.width === 390, 'the sheet belongs to the screen, not to the card');
   await sheet.getByRole('button', { name: 'Удалить фото' }).click();
   await strip.getByText('Фото пока нет').waitFor();
+}));
+
+test('several photos are added at once; a file that is not a picture does not stop the rest', () => withApp(DEC6, async ({ page }) => {
+  const sec = await nav(page, 'Отчёты');
+  await tab(sec, 'День');
+  await sec.getByRole('button', { name: 'Следующий период' }).click();
+  const strip = sec.getByRole('region', { name: 'Фото дня' });
+  const png = (name) => ({ name, mimeType: 'image/png', buffer: PNG });
+  await strip.locator('input[type=file]').setInputFiles([png('1.png'), { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('no') }, png('2.png'), png('3.png')]);
+  await strip.getByRole('alert').getByText('Не удалось добавить фото: 1 из 4').waitFor();
+  await strip.getByText('Добавить фото', { exact: true }).waitFor();
+  assert.equal(Object.values((await saved(page)).photos).filter((p) => p.day === '2026-12-06').length, 3);
+  assert.equal(await strip.locator('[data-orbit-item]').count(), 3);
 }));
 
 const places = (strip) => strip.locator('[data-orbit-item]').evaluateAll((all) => all.map((el) => el.style.transform).join());

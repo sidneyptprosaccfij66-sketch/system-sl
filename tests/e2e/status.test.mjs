@@ -35,3 +35,17 @@ test('the numbers roll once and then the page stands still', () => withApp('', a
 test('reduced motion: the numbers are there at once', () => withApp('', async ({ page }) => {
   assert.equal(await page.locator('.n-huge .n-num').textContent(), '12');
 }, { reducedMotion: 'reduce' }));
+
+// iPhone in Safari and on the home screen, common Androids, iPhone SE from the home screen
+for (const [width, height] of [[390, 844], [390, 797], [393, 659], [375, 647], [412, 780], [360, 740], [360, 640]]) {
+  test(`the whole page fits a ${width}×${height} screen without scrolling`, () => withApp('', async ({ page }) => {
+    const at = await page.evaluate(() => ({
+      over: document.documentElement.scrollHeight - innerHeight,
+      gap: document.querySelector('nav.n-menu').getBoundingClientRect().top - Math.max(...[...document.querySelectorAll('main .card')].map((c) => c.getBoundingClientRect().bottom)),
+      cut: [...document.querySelectorAll('main .card')].some((c) => c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1),
+    }));
+    assert.equal(at.over, 0);
+    assert.ok(at.gap >= 6, `the last card ends ${at.gap} px above the menu`);
+    assert.equal(at.cut, false);
+  }, { viewport: { width, height }, reducedMotion: 'reduce' }));
+}

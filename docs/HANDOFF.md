@@ -60,7 +60,7 @@
 - `src/ui/` — экраны, компоненты, эффекты (`fx/`) и темы (`theme/`).
 - **Тесты:**
   - `npm test` — юнит-тесты (node:test + tsx), сейчас 178;
-  - `npm run e2e` — Playwright по собранному `dist/`, сейчас 68.
+  - `npm run e2e` — Playwright по собранному `dist/`, сейчас 76.
 - **Окружение облачной сессии:** esbuild/tsx/typescript/playwright лежат в `/opt/npm-tools/node_modules`, npm-реестр недоступен. Типы React — в `vendor/types`.
 
 ## Правила работы

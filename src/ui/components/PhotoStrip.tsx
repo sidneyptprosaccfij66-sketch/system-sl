@@ -34,8 +34,8 @@ interface Props {
 export function PhotoStrip({ s, from, to, title, addDay, id, airy }: Props) {
   const { size, room, ...path } = airy ? AIRY : CLOSE;
   const engine = useEngine();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
   const [all, showAll] = useState(false);
   const [opened, open] = useState<string | null>(null);
   const close = useCallback(() => open(null), []);
@@ -46,19 +46,23 @@ export function PhotoStrip({ s, from, to, title, addDay, id, airy }: Props) {
   const photo = opened ? s.photos[opened] : undefined;
 
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    if (!file || !addDay) return;
-    setBusy(true);
-    setError(false);
-    try {
-      const data = await resizeToJpeg(file);
-      await engine.run((st, c) => addPhoto(st, c, addDay, data));
-    } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
+    if (!files.length || !addDay) return;
+    setError('');
+    let failed = 0;
+    // One after another: several full-size photos in memory at once are too much for a phone.
+    for (const [i, file] of files.entries()) {
+      setBusy(files.length > 1 ? `Добавляю ${i + 1} из ${files.length}…` : 'Сжимаю фото…');
+      try {
+        const data = await resizeToJpeg(file);
+        if (!await engine.run((st, c) => addPhoto(st, c, addDay, data))) failed++;
+      } catch {
+        failed++;
+      }
     }
+    setBusy('');
+    if (failed) setError(files.length > 1 ? `Не удалось добавить фото: ${failed} из ${files.length}` : 'Не удалось загрузить фото. Попробуй ещё раз');
   };
 
   return (
@@ -67,12 +71,12 @@ export function PhotoStrip({ s, from, to, title, addDay, id, airy }: Props) {
         <span className="rp-title">{title}</span>
         {addDay && (
           <label className={`btn is-quiet rp-photo-add${busy ? ' is-busy' : ''}`}>
-            {busy ? 'Сжимаю фото…' : 'Добавить фото'}
-            <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => void pick(e)} />
+            {busy || 'Добавить фото'}
+            <input type="file" accept="image/*" multiple className="sr-only" disabled={Boolean(busy)} onChange={(e) => void pick(e)} />
           </label>
         )}
       </div>
-      {error && <p className="rp-bad" role="alert">Не удалось загрузить фото. Попробуй ещё раз</p>}
+      {error && <p className="rp-bad" role="alert">{error}</p>}
       {photos.length === 0 && <p className="empty">Фото пока нет</p>}
       {orbit.length > 0 && <OrbitImages baseWidth={400} {...path} images={orbit.map((p) => ({ src: p.data, alt: altOf(p) }))} onItemClick={(i) => open(orbit[i].id)}
         itemSize={Math.min(size, room / orbit.length)} itemRadius={16} shadow={0.2} paused={lite} />}
