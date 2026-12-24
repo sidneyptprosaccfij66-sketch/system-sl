@@ -6,6 +6,7 @@ import type { CalEvent } from '../../src/calendar/sync';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { createHabit, createTask, completeTask, deleteTask, rescheduleTask, updateTask } from '../../src/game/actions';
 import type { Task } from '../../src/game/types';
+import { deleteGuide, restoreGuide, saveGuide } from '../../src/game/guides';
 import { makeCtx, makeState } from '../game/fixtures';
 
 const D = '2026-11-03';
@@ -221,4 +222,30 @@ test('quests imported before this rule: a later day is a move in the app, anythi
   };
   assert.deepEqual(when(run(old({ dueDay: '2026-11-04' }), events, MORNING).s), ['2026-11-04', '10:00', '11:30']);
   assert.deepEqual(when(run(old({ dueDay: '2026-11-02' }), events, MORNING).s), [D, '10:00', '11:30']);
+});
+
+const guide = (body: object, day = D): CalEvent => ({ id: 'g1', summary: 'Памятка', description: formatSystemDescription('guide', body, 'памятка'), start: { date: day }, end: { date: day } });
+const CARE = { title: 'Уход', words: '', parts: [{ name: 'Утро', text: 'Умыться — водой\nКрем' }, { name: 'Правила', text: 'Не тереть', note: 'Меньше средств', info: true }] };
+
+test('a guide from the calendar is made once; edits made in the app stay until the event itself changes', () => {
+  const ctx = makeCtx(NIGHT);
+  const a = run(makeState(), [guide(CARE)], ctx);
+  const [g] = Object.values(a.s.guides);
+  assert.deepEqual([g.title, g.parts.map((p) => [p.name, p.steps.length, p.info]), g.parts[0].steps[0].amount], ['Уход', [['Утро', 2, undefined], ['Правила', 1, true]], 'водой']);
+  assert.ok(isEmpty(planSystemImport(a.s, ctx, CAL, [guide(CARE)])));
+  const edited = applyChanges(a.s, saveGuide(a.s, ctx, g.id, { title: 'Мой уход', words: '', parts: [{ id: g.parts[0].id, name: 'Утро', days: [], text: 'Крем', note: '' }] }).changes);
+  assert.ok(isEmpty(planSystemImport(edited, ctx, CAL, [guide(CARE)])));
+  const b = run(a.s, [guide({ ...CARE, parts: [{ name: 'Утро', text: 'Умыться — водой\nКрем\nSPF' }] })], ctx);
+  const [u] = Object.values(b.s.guides);
+  assert.deepEqual([u.id, u.parts.length, u.parts[0].steps.slice(0, 2)], [g.id, 1, g.parts[0].steps]);
+});
+
+test('a guide deleted in the app does not come back with the next sync, an undo returns it; a broken one is shown as unreadable', () => {
+  const ctx = makeCtx(NIGHT);
+  const a = run(makeState(), [guide(CARE)], ctx).s, [g] = Object.values(a.guides);
+  const gone = applyChanges(a, deleteGuide(a, ctx, g.id).changes);
+  assert.ok(isEmpty(planSystemImport(gone, ctx, CAL, [guide(CARE)])));
+  const back = applyChanges(gone, restoreGuide(gone, ctx, g, []).changes);
+  assert.deepEqual([Object.keys(back.guides), back.profile.settings.calendar.dismissed], [[g.id], []]);
+  assert.match(run(makeState(), [guide({ title: 'Уход', parts: [{ name: 'Утро' }] })], ctx).s.reports[D].parseError!, /parts/);
 });

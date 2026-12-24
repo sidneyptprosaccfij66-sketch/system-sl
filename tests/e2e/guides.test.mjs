@@ -71,10 +71,32 @@ test('a step opens close up; a photo can be added there and deleted', () => with
   await sheet.getByText('Добавить фото').waitFor();
 }));
 
+test('the cover is chosen from the phone or from the photos of the steps and shows in «Сегодня»', () => withApp(DEC6, async ({ page }) => {
+  const guide = await openGuide(page, 'Тренировка');
+  const pick = guide.getByRole('button', { name: 'Обложка памятки' });
+  const before = await pick.locator('img').getAttribute('src');
+  await pick.click();
+  const sheet = page.getByRole('dialog', { name: 'Обложка' });
+  const other = sheet.getByRole('button', { name: /^На обложку/ }).and(page.locator('[aria-pressed=false]')).first();
+  const src = await other.locator('img').getAttribute('src');
+  await other.click();
+  await page.waitForFunction((x) => document.querySelector('.n-cover-pick img').src === x, src);
+  await sheet.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG });
+  await page.waitForFunction(() => document.querySelector('.n-cover-big').src.startsWith('data:image/jpeg'));
+  await sheet.getByRole('button', { name: 'Готово' }).click();
+  const today = await nav(page, 'Сегодня');
+  const link = today.getByRole('navigation', { name: 'Памятки' }).getByRole('link', { name: 'Тренировка' });
+  assert.match(await link.locator('img').getAttribute('src'), /^data:image\/jpeg/);
+  await link.click();
+  await pick.click();
+  await sheet.getByRole('button', { name: 'Убрать обложку' }).click();
+  await page.waitForFunction((x) => document.querySelector('.n-cover-pick img').src === x, before);
+}));
+
 for (const width of [320, 390]) test(`nothing is wider than the screen at ${width}px; everything pressed is at least 44 px`, () => withApp(DEC6, async ({ page }) => {
   const fits = async (at) => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow: ${at}`);
-    const small = await page.locator('main :is(a, button), [role=dialog] :is(button, input, textarea)').evaluateAll((all) => all.filter((el) => el.offsetHeight && !el.closest('.sr-only') && !el.matches('.sr-only') && (el.offsetHeight < 44 || el.offsetWidth < 36)).map((el) => el.outerHTML.slice(0, 90)));
+    const small = await page.locator('main :is(a, button), [role=dialog] :is(button, input, textarea)').evaluateAll((all) => all.filter((el) => el.offsetHeight && !el.closest('.sr-only') && !el.matches('.sr-only, .switch') && /* a switch is pressed 8 px around it too */ (el.offsetHeight < 44 || el.offsetWidth < 36)).map((el) => el.outerHTML.slice(0, 90)));
     assert.deepEqual(small, [], at);
   };
   const guide = await openGuide(page, 'Тренировка');
@@ -110,4 +132,40 @@ test('the training ticked in the plan is counted in the guide; unticked, it is n
   await nav(page, 'Сегодня');
   await today.getByRole('checkbox', { name: 'Тренировка: ноги и спина' }).click();
   await strip.getByText('На сегодня всё').waitFor({ state: 'detached' });
+}));
+
+test('a part to read has no boxes; many parts are chosen from a list', () => withApp(DEC6, async ({ page }) => {
+  const guide = await openGuide(page, 'Уход');
+  await guide.getByRole('button', { name: 'Изменить' }).click();
+  const form = page.getByRole('dialog');
+  for (const [i, name] of [[3, 'Правила на каждый день'], [4, 'Средства с фото']]) {
+    await form.getByRole('button', { name: 'Добавить часть' }).click();
+    await form.getByLabel(`Часть ${i}: название`).fill(name);
+    await form.getByRole('switch', { name: `Часть ${i}: только читать` }).click();
+    await form.getByRole('group', { name: `Часть ${i}` }).last().getByLabel('Пункты, каждый с новой строки').fill('Умывалка — мягкая');
+  }
+  await form.getByRole('button', { name: 'Сохранить' }).click();
+  const picker = guide.getByRole('combobox', { name: 'Часть' });
+  await picker.click();
+  await guide.getByRole('option', { name: 'Средства с фото' }).click();
+  await guide.getByRole('listbox').waitFor({ state: 'detached' });
+  await guide.getByText('Справка').waitFor();
+  await guide.getByText('мягкая').waitFor();
+  assert.equal(await guide.getByRole('checkbox').count(), 0);
+  await picker.press('ArrowDown'); // the list opens on the chosen part
+  await picker.press('Home');
+  await picker.press('ArrowDown');
+  await picker.press('Enter');
+  await guide.getByRole('heading', { name: 'Вечер' }).waitFor();
+  const edit = await guide.getByRole('button', { name: 'Изменить' }).boundingBox();
+  // A press outside only closes the list: what lies under the finger is not pressed.
+  for (const leave of [() => picker.press('Escape'), () => page.mouse.click(edit.x + edit.width / 2, edit.y + edit.height / 2)]) {
+    await picker.click();
+    const box = await guide.getByRole('listbox').boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= 390);
+    await leave();
+    await guide.getByRole('listbox').waitFor({ state: 'detached' });
+    assert.equal(await page.getByRole('dialog').count(), 0);
+  }
+  await guide.getByRole('heading', { name: 'Вечер' }).waitFor();
 }));

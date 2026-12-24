@@ -7,7 +7,7 @@ import { addDays, weekdayOf } from './time';
 import type { DayKey, Guide, GuidePart, GuidePhoto, GuideStep, Habit, Task } from './types';
 
 /** What the form holds: steps as text, one per line. */
-export interface PartDraft { id?: string; name: string; days: number[]; text: string; note: string }
+export interface PartDraft { id?: string; name: string; days: number[]; text: string; note: string; info?: boolean }
 export interface GuideDraft { title: string; /** Separated by commas. */ words: string; parts: PartDraft[] }
 
 const get = (s: GameState, id: string): Guide => { const g = s.guides[id]; if (!g) throw new NotFoundError('Памятка'); return g; };
@@ -36,38 +36,45 @@ export function saveGuide(s: GameState, ctx: Ctx, id: string | null, draft: Guid
   const parts: GuidePart[] = draft.parts.filter((p) => p.name.trim() || p.text.trim()).map((p) => {
     const part: GuidePart = { id: p.id ?? ctx.newId(), name: p.name.trim(), days: [...p.days].sort(), steps: parseSteps(p.text, was?.parts.find((x) => x.id === p.id)?.steps ?? [], ctx.newId) };
     if (p.note.trim()) part.note = p.note.trim();
+    if (p.info) part.info = true;
     return part;
   });
   const words = draft.words.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
   const order = was?.order ?? Object.values(s.guides).reduce((m, g) => Math.max(m, g.order), -1) + 1;
-  const next: Guide = { id: was?.id ?? ctx.newId(), title, words, parts, order };
-  if (was?.done) next.done = was.done;
+  const next: Guide = { ...was, id: was?.id ?? ctx.newId(), title, words, parts, order };
   const o = put(next);
   const left = new Set(stepsOf(next).map((x) => x.id));
-  const orphans = Object.values(s.guidePhotos).filter((p) => p.guideId === next.id && !left.has(p.stepId));
+  const orphans = Object.values(s.guidePhotos).filter((p) => p.guideId === next.id && p.id !== next.id && !left.has(p.stepId));
   if (orphans.length) o.changes.remove.guidePhotos = orphans.map((p) => p.id);
   return o;
 }
 
+/** Claude's guide deleted here must not return with the next sync. */
+function dismiss(s: GameState, eventId: string, gone: boolean) {
+  const cal = s.profile.settings.calendar, rest = (cal.dismissed ?? []).filter((x) => x !== eventId);
+  return { ...s.profile, settings: { ...s.profile.settings, calendar: { ...cal, dismissed: gone ? [...rest, eventId] : rest } } };
+}
 export function deleteGuide(s: GameState, _ctx: Ctx, id: string): Outcome {
-  get(s, id);
+  const g = get(s, id);
   const c = emptyChanges();
+  if (g.sourceEventId) c.profile = dismiss(s, g.sourceEventId, true);
   c.remove.guides = [id];
   c.remove.guidePhotos = Object.values(s.guidePhotos).filter((p) => p.guideId === id).map((p) => p.id);
   return { changes: c, events: [] };
 }
-export function restoreGuide(_s: GameState, _ctx: Ctx, was: Guide, photos: GuidePhoto[]): Outcome {
+export function restoreGuide(s: GameState, _ctx: Ctx, was: Guide, photos: GuidePhoto[]): Outcome {
   const o = put(was);
+  if (was.sourceEventId) o.changes.profile = dismiss(s, was.sourceEventId, false);
   o.changes.put.guidePhotos = photos;
   return o;
 }
 
 /** Steps marked on `day`; the next day begins with a clean list. */
 export const doneSteps = (g: Guide, day: DayKey): Set<string> => new Set(g.done?.day === day ? g.done.steps : []);
-const isOn = (p: GuidePart, day: DayKey) => !p.days.length || p.days.includes(weekdayOf(day));
+const isOn = (p: GuidePart, day: DayKey) => !p.info && (!p.days.length || p.days.includes(weekdayOf(day)));
 /** Everything for today is marked, or a whole part of another weekday (a training moved to today). */
 export function isFinished(g: Guide, day: DayKey): boolean {
-  const done = doneSteps(g, day), parts = g.parts.filter((p) => p.steps.length);
+  const done = doneSteps(g, day), parts = g.parts.filter((p) => p.steps.length && !p.info);
   const ready = (p: GuidePart) => p.steps.every((x) => done.has(x.id));
   const today = parts.filter((p) => isOn(p, day));
   return (today.length > 0 && today.every(ready)) || parts.some((p) => !isOn(p, day) && ready(p));
@@ -106,7 +113,7 @@ function follow(s: GameState, ctx: Ctx, item: { id: string; title: string }, tic
     return reopen(s, ctx, { ...g, done: { ...rest, steps: rest.steps.filter((x) => !auto.steps.includes(x)) } }, day);
   }
   const on = g.parts.filter((p) => isOn(p, day)), next = partToday(g, day)?.part;
-  const missing = (on.length ? on : next ? [next] : []).flatMap((p) => p.steps).map((x) => x.id).filter((x) => !done.has(x));
+  const missing = (on.length ? on : next && !next.info ? [next] : []).flatMap((p) => p.steps).map((x) => x.id).filter((x) => !done.has(x));
   if (!missing.length || isFinished(g, day)) return emptyOutcome();
   return finish(s, ctx, { ...g, done: { day, steps: [...done, ...missing], auto: { by: item.id, steps: missing } } }, day);
 }
@@ -129,7 +136,7 @@ export function partToday(g: Guide, day: DayKey): { part: GuidePart; inDays: num
     const parts = g.parts.filter((p) => isOn(p, addDays(day, inDays)));
     if (parts.length) return { part: (inDays === 0 && parts.find((p) => p.steps.some((x) => !done.has(x.id)))) || parts[0], inDays };
   }
-  return undefined;
+  return g.parts.length ? { part: g.parts[0], inDays: 0 } : undefined;
 }
 
 const plain = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -153,19 +160,35 @@ export function linkedTo(s: GameState, g: Guide, day: DayKey): { tasks: Task[]; 
 }
 export const sortedGuides = (s: GameState): Guide[] => Object.values(s.guides).sort((a, b) => a.order - b.order);
 
+const putPhoto = (guideId: string, stepId: string, data: string): Outcome => { const c = emptyChanges(); c.put.guidePhotos = [{ id: stepId, guideId, stepId, data }]; return { changes: c, events: [] }; };
+function checkPhoto(data: string) {
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) throw new GameError('PHOTO_BAD', 'Это не похоже на фото');
+  if (data.length > PHOTO_MAX_CHARS) throw new GameError('PHOTO_TOO_BIG', 'Фото слишком большое, выбери другое');
+}
 /** One photo per step, stored under the id of the step. */
 export function setStepPhoto(s: GameState, _ctx: Ctx, guideId: string, stepId: string, data: string): Outcome {
   if (!stepsOf(get(s, guideId)).some((x) => x.id === stepId)) throw new NotFoundError('Шаг');
-  if (!/^data:image\/(jpeg|png|webp);base64,/.test(data)) throw new GameError('PHOTO_BAD', 'Это не похоже на фото');
-  if (data.length > PHOTO_MAX_CHARS) throw new GameError('PHOTO_TOO_BIG', 'Фото слишком большое, выбери другое');
+  checkPhoto(data);
+  return putPhoto(guideId, stepId, data);
+}
+/** The cover is stored under the id of the guide. */
+export function setCover(s: GameState, _ctx: Ctx, guideId: string, data: string): Outcome {
+  get(s, guideId);
+  checkPhoto(data);
+  return putPhoto(guideId, guideId, data);
+}
+/** A copy: the cover stays when the step goes away. */
+export function coverFromStep(s: GameState, _ctx: Ctx, guideId: string, stepId: string): Outcome {
+  get(s, guideId);
+  const photo = s.guidePhotos[stepId];
+  if (!photo) throw new NotFoundError('Фото');
+  return putPhoto(guideId, guideId, photo.data);
+}
+/** Of a step, or the cover (then `id` is the id of the guide). */
+export function removeGuidePhoto(_s: GameState, _ctx: Ctx, id: string): Outcome {
   const c = emptyChanges();
-  c.put.guidePhotos = [{ id: stepId, guideId, stepId, data }];
+  c.remove.guidePhotos = [id];
   return { changes: c, events: [] };
 }
-export function removeStepPhoto(_s: GameState, _ctx: Ctx, stepId: string): Outcome {
-  const c = emptyChanges();
-  c.remove.guidePhotos = [stepId];
-  return { changes: c, events: [] };
-}
-/** The first photo of a guide stands for the whole guide in lists. */
-export const coverOf = (s: GameState, g: Guide): GuidePhoto | undefined => stepsOf(g).map((x) => s.guidePhotos[x.id]).find(Boolean);
+/** Stands for the whole guide in lists: the chosen photo, else the first one of its steps. */
+export const coverOf = (s: GameState, g: Guide): GuidePhoto | undefined => s.guidePhotos[g.id] ?? stepsOf(g).map((x) => s.guidePhotos[x.id]).find(Boolean);

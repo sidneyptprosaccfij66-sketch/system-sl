@@ -6,18 +6,20 @@
 //            OR in the report; a report never undoes a tick. A `failed` mark leaves an open task for the
 //            day close, which fails it;
 // - reply  → attached to reports[day].reply; week / month → periods;
+// - guide  → a guide («памятка»), made once and changed only when its event changes;
 // - invalid → reports[day] with parseError and the raw text, unless a readable report for that day exists.
 // Importing the same events again changes nothing.
 import type { CalEvent } from '../calendar/sync';
 import { eventWhen } from '../calendar/sync';
 import { applyChanges, emptyChanges, emptyOutcome, GameError, mergeOutcomes, type Ctx, type GameState, type Outcome } from '../game/state';
 import { completeTask, createTask } from '../game/actions';
+import { saveGuide } from '../game/guides';
 import { activeHabits, toggleHabit } from '../game/daily';
 import { RANK_POINTS } from '../game/ranks';
 import type { PeriodSummary, Report, Task } from '../game/types';
 import { parseSystemEvent, type SystemRecord } from './protocol';
 
-const ORDER: Record<SystemRecord['kind'], number> = { quest: 0, report: 1, invalid: 2, reply: 3, week: 4, month: 4, status: 9 };
+const ORDER: Record<SystemRecord['kind'], number> = { quest: 0, report: 1, invalid: 2, reply: 3, week: 4, month: 4, guide: 5, status: 9 };
 
 /** JSON with sorted keys, so records compare by content. */
 function canon(v: unknown): string {
@@ -122,6 +124,15 @@ export function planSystemImport(s: GameState, ctx: Ctx, calendarId: string, eve
         const id = r.kind === 'week' ? `week-${r.body.from}` : `month-${r.body.from.slice(0, 7)}`;
         const period: PeriodSummary = clean({ ...r.body, id, sourceEventId: r.eventId });
         if (canon(period) !== canon(cur.periods[id])) { const c = emptyChanges(); c.put.periods = [period]; put(c); }
+        break;
+      }
+      case 'guide': {
+        const sig = canon(r.body), was = Object.values(cur.guides).find((g) => g.sourceEventId === r.eventId);
+        if (dismissed.has(r.eventId) || was?.sourceSig === sig) break;
+        const o = saveGuide(cur, ctx, was?.id ?? null, { title: r.body.title, words: r.body.words ?? '',
+          parts: r.body.parts.map((p) => ({ id: was?.parts.find((x) => x.name === p.name.trim())?.id, name: p.name, days: p.days ?? [], text: p.text, note: p.note ?? '', info: p.info === true })) });
+        o.changes.put.guides = o.changes.put.guides!.map((g) => ({ ...g, sourceEventId: r.eventId, sourceSig: sig }));
+        step(o);
         break;
       }
       case 'status':

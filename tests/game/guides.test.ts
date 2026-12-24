@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteGuide, doneSteps, guideFor, parseSteps, partToday, removeStepPhoto, restoreGuide, saveGuide, setStepPhoto, stepsText, tickHabit, tickTask, toggleStep, type GuideDraft } from '../../src/game/guides';
+import { coverFromStep, coverOf, deleteGuide, doneSteps, guideFor, parseSteps, partToday, removeGuidePhoto, restoreGuide, saveGuide, setCover, setStepPhoto, stepsText, tickHabit, tickTask, toggleStep, type GuideDraft } from '../../src/game/guides';
 import { completeTask, createHabit, createTask } from '../../src/game/actions';
 import { applyChanges, type GameState, type Outcome } from '../../src/game/state';
 import { makeCtx, makeState } from './fixtures';
@@ -71,7 +71,7 @@ test('photos of a step: one per step; they leave with the step or the guide and 
   const gone = run(st, deleteGuide(st, ctx, g.id));
   assert.deepEqual([gone.guides, gone.guidePhotos], [{}, {}]);
   assert.deepEqual(run(gone, restoreGuide(gone, ctx, st.guides[g.id], Object.values(st.guidePhotos))).guidePhotos, st.guidePhotos);
-  assert.deepEqual(run(st, removeStepPhoto(st, ctx, a.id)).guidePhotos, { [b.id]: st.guidePhotos[b.id] });
+  assert.deepEqual(run(st, removeGuidePhoto(st, ctx, a.id)).guidePhotos, { [b.id]: st.guidePhotos[b.id] });
 });
 
 test('a guide needs a name; empty parts are dropped; a new one goes last', () => {
@@ -158,4 +158,39 @@ test('steps marked by hand stay when the task is unticked in the plan', () => {
   const all = toggle(toggle(s, 'Присед'), 'Выпады');
   const off = run(all, tickTask(all, ctx, ids.training));
   assert.deepEqual([marked(off, day), look(off).done, look(off).habits], [2, [], [ids.pushups]]);
+});
+
+test('a part to read has no marks: it never opens by itself and does not hold the guide back', () => {
+  const day = '2026-12-07', ctx = makeCtx(Date.UTC(2026, 11, 7, 9));
+  let s = run(makeState(), saveGuide(makeState(), ctx, null, draft({ parts: [{ name: 'Правила', days: [], text: 'Не тереть лицо', note: '', info: true }, { name: 'Утро', days: [], text: 'Умыться', note: '' }] })));
+  s = run(s, createHabit(s, ctx, { title: 'Уход', stat: 'VIT' }));
+  const g = Object.values(s.guides)[0], [rules, morning] = g.parts;
+  assert.deepEqual([rules.info, morning.info], [true, undefined]);
+  assert.equal(partToday(g, day)!.part.name, 'Утро');
+  const all = run(s, toggleStep(s, ctx, g.id, morning.steps[0].id, day));
+  assert.equal(all.days[day].habitsDone.length, 1);
+  const byHabit = run(s, tickHabit(s, ctx, Object.keys(s.habits)[0], day));
+  assert.deepEqual([...doneSteps(byHabit.guides[g.id], day)], [morning.steps[0].id]);
+  const onlyRules = one({ parts: [{ name: 'Правила', days: [], text: 'а', note: '', info: true }] });
+  assert.equal(partToday(onlyRules.g, day)!.part.name, 'Правила');
+});
+
+test('the cover is chosen: a photo of its own or of a step; without one the first photo of the steps stands for the guide', () => {
+  const { s, ctx, g } = one();
+  const [a, b] = g.parts[0].steps;
+  let st = run(s, setStepPhoto(s, ctx, g.id, a.id, JPEG));
+  st = run(st, setStepPhoto(st, ctx, g.id, b.id, JPEG + 'BB'));
+  const cover = (x: GameState) => coverOf(x, x.guides[g.id])?.data;
+  assert.equal(cover(st), JPEG);
+  const ofStep = run(st, coverFromStep(st, ctx, g.id, b.id));
+  assert.equal(cover(ofStep), JPEG + 'BB');
+  const own = run(ofStep, setCover(ofStep, ctx, g.id, JPEG + 'CC'));
+  assert.equal(cover(own), JPEG + 'CC');
+  assert.equal(Object.keys(own.guidePhotos).length, 3);
+  assert.throws(() => setCover(st, ctx, g.id, 'hello'), (e: { code?: string }) => e.code === 'PHOTO_BAD');
+  assert.throws(() => coverFromStep(s, ctx, g.id, a.id), (e: { code?: string }) => e.code === 'NOT_FOUND');
+  const less = run(own, saveGuide(own, ctx, g.id, draft({ parts: [{ id: g.parts[0].id, name: 'Утро', days: [], text: 'Умыться', note: '' }] })));
+  assert.equal(cover(less), JPEG + 'CC', 'an edit of the steps keeps the cover');
+  assert.equal(cover(run(own, removeGuidePhoto(own, ctx, g.id))), JPEG);
+  assert.deepEqual(run(own, deleteGuide(own, ctx, g.id)).guidePhotos, {});
 });

@@ -106,11 +106,11 @@ export interface Photo { id: string; day: DayKey; data: string; createdAt: numbe
 
 export interface GuideStep { id: string; text: string; /** «4 × 10», «5 мин» */ amount?: string }
 /** `days`: 1 Monday … 7 Sunday; empty = every day. */
-export interface GuidePart { id: string; name: string; days: number[]; steps: GuideStep[]; note?: string }
+export interface GuidePart { id: string; name: string; days: number[]; steps: GuideStep[]; note?: string; /** To read, not to do: no marks. */ info?: boolean }
 /** A guide («памятка»): what to do, step by step. `words` find it for a task. `done` is what was marked on that day; `closed` is what the finished guide ticked off by itself,
  * `auto` — the steps marked by a task or a habit (`by`) that was ticked in the plan. */
-export interface Guide { id: string; title: string; words: string[]; parts: GuidePart[]; order: number; done?: { day: DayKey; steps: string[]; closed?: { tasks: string[]; habits: string[] }; auto?: { by: string; steps: string[] } } }
-/** `guidePhotos/{stepId}`: apart from the guide, because a Firestore document holds at most 1 MiB. */
+export interface Guide { id: string; title: string; words: string[]; parts: GuidePart[]; order: number; /** Written by Claude: its calendar event and what the event said when it was imported. */ sourceEventId?: string; sourceSig?: string; done?: { day: DayKey; steps: string[]; closed?: { tasks: string[]; habits: string[] }; auto?: { by: string; steps: string[] } } }
+/** `guidePhotos/{stepId}`, the chosen cover under the id of the guide itself: apart from the guide, because a Firestore document holds at most 1 MiB. */
 export interface GuidePhoto { id: string; guideId: string; stepId: string; data: string }
 
 /** `penalty_loss` and the multiplier 0.5 are only in old entries: the game had penalties once. */

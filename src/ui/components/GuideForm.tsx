@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { deleteGuide, restoreGuide, saveGuide, stepsText, type PartDraft } from '../../game/guides';
 import type { Guide, GuidePhoto } from '../../game/types';
 import { offerUndo } from '../fx/Notices';
-import { Field, Sheet } from './controls';
+import { Field, Sheet, Switch } from './controls';
 import { useDay } from './parts';
 
 export const WEEK = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -13,7 +13,7 @@ export function GuideForm({ guide, onClose }: { guide?: Guide; onClose: () => vo
   const { engine } = useDay();
   const [title, setTitle] = useState(guide?.title ?? '');
   const [words, setWords] = useState(guide?.words.join(', ') ?? '');
-  const [parts, setParts] = useState<PartDraft[]>(guide?.parts.length ? guide.parts.map((p) => ({ id: p.id, name: p.name, days: p.days, text: stepsText(p.steps), note: p.note ?? '' })) : [EMPTY]);
+  const [parts, setParts] = useState<PartDraft[]>(guide?.parts.length ? guide.parts.map((p) => ({ id: p.id, name: p.name, days: p.days, text: stepsText(p.steps), note: p.note ?? '', info: p.info })) : [EMPTY]);
   const edit = (i: number, patch: Partial<PartDraft>) => setParts(parts.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   const save = async () => {
@@ -41,11 +41,12 @@ export function GuideForm({ guide, onClose }: { guide?: Guide; onClose: () => vo
             <input className="input" aria-label={`Часть ${i + 1}: название`} placeholder="Часть: Утро, Ноги и спина…" value={p.name} onChange={(e) => edit(i, { name: e.target.value })} />
             {parts.length > 1 && <button type="button" aria-label={`Удалить часть ${i + 1}`} onClick={() => setParts(parts.filter((_, j) => j !== i))}>×</button>}
           </div>
-          <div className="n-days" role="group" aria-label={`Часть ${i + 1}: дни`}>
+          <div className="n-between n-info-switch"><span>Только читать, без галочек</span><Switch checked={Boolean(p.info)} label={`Часть ${i + 1}: только читать`} onChange={(info) => edit(i, { info })} /></div>
+          {!p.info && <><div className="n-days" role="group" aria-label={`Часть ${i + 1}: дни`}>
             {WEEK.map((name, d) => <button key={name} type="button" aria-pressed={p.days.includes(d + 1)} onClick={() => edit(i, { days: p.days.includes(d + 1) ? p.days.filter((x) => x !== d + 1) : [...p.days, d + 1] })}>{name}</button>)}
           </div>
-          <p className="n-small">{p.days.length ? 'Откроется сама в выбранные дни.' : 'Дни не выбраны: на каждый день.'}</p>
-          <Field label="Шаги, каждый с новой строки"><textarea className="textarea" rows={5} placeholder={'Разминка — 5 мин\nПриседания — 4 × 10'} value={p.text} onChange={(e) => edit(i, { text: e.target.value })} /></Field>
+          <p className="n-small">{p.days.length ? 'Откроется сама в выбранные дни.' : 'Дни не выбраны: на каждый день.'}</p></>}
+          <Field label={p.info ? 'Пункты, каждый с новой строки' : 'Шаги, каждый с новой строки'}><textarea className="textarea" rows={5} placeholder={'Разминка — 5 мин\nПриседания — 4 × 10'} value={p.text} onChange={(e) => edit(i, { text: e.target.value })} /></Field>
           <Field label="Заметка"><input className="input" value={p.note} onChange={(e) => edit(i, { note: e.target.value })} /></Field>
         </fieldset>
       ))}

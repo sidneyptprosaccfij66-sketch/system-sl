@@ -12,11 +12,13 @@ import type { CalEvent } from '../calendar/sync';
 const TZ = 'Europe/Moscow';
 
 export type { PeriodBody, ReportBody } from '../game/types';
-export type SystemKind = 'quest' | 'report' | 'reply' | 'week' | 'month' | 'status';
-const KINDS: readonly SystemKind[] = ['quest', 'report', 'reply', 'week', 'month', 'status'];
+export type SystemKind = 'quest' | 'report' | 'reply' | 'week' | 'month' | 'status' | 'guide';
+const KINDS: readonly SystemKind[] = ['quest', 'report', 'reply', 'week', 'month', 'status', 'guide'];
 export const PROTOCOL_VERSION = 1;
 
 export interface QuestBody { stat: StatCode; rank: Rank; status: 'open' | 'done' | 'failed'; /** Accepted and ignored: the game has no penalties. */ penalize?: boolean; checklist?: string[] }
+/** `text` holds the steps, one per line («Приседания — 4 × 10»); `days`: 1 Monday … 7 Sunday, none = every day; `info` = a part to read. */
+export interface GuideBody { title: string; words?: string; parts: { name: string; days?: number[]; text: string; note?: string; info?: boolean }[] }
 export interface ReplyBody { text: string }
 
 interface Base { eventId: string; day: DayKey; title: string }
@@ -25,6 +27,7 @@ export type SystemRecord =
   | (Base & { kind: 'report'; body: ReportBody })
   | (Base & { kind: 'reply'; body: ReplyBody })
   | (Base & { kind: 'week' | 'month'; body: PeriodBody })
+  | (Base & { kind: 'guide'; body: GuideBody })
   | (Base & { kind: 'status'; body: Record<string, unknown> })
   | { kind: 'invalid'; eventId: string; day: DayKey; raw: string; reason: string };
 
@@ -78,6 +81,12 @@ function check(kind: SystemKind, b: unknown): string | null {
       if (typeof b.from !== 'string' || !DAY.test(b.from) || typeof b.to !== 'string' || !DAY.test(b.to)) return 'нет дат from/to';
       if (typeof b.text !== 'string') return 'нет текста text';
       if (b.highlights !== undefined && !isStrArr(b.highlights)) return 'highlights — не список строк';
+      return null;
+    case 'guide':
+      if (typeof b.title !== 'string' || !b.title.trim()) return 'нет названия title';
+      if (!optStr(b, 'words')) return 'words — не строка';
+      if (!Array.isArray(b.parts) || !b.parts.every((p) => isObj(p) && typeof p.name === 'string' && typeof p.text === 'string' && optStr(p, 'note')
+        && (p.days === undefined || (Array.isArray(p.days) && p.days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))))) return 'parts — нужны name и text, days от 1 до 7';
       return null;
     case 'status':
       return null;
