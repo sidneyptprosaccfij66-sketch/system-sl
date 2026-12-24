@@ -13,7 +13,7 @@ for (const [width, height] of [[320, 568], [390, 844], [430, 932], [1440, 900]])
       await screen.getByRole('main').waitFor();
       await page.mouse.wheel(0, 600);
     }
-    for (const sub of ['more', 'more/bank', 'more/journal', 'more/settings']) {
+    for (const sub of ['guides', 'more', 'more/bank', 'more/journal', 'more/settings']) {
       await page.evaluate((r) => { location.hash = `#/${r}`; }, sub);
       await page.locator(`[data-section="${sub}"]`).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow at ${sub}`);

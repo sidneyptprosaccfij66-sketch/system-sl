@@ -7,6 +7,7 @@ import { useEntrance } from '../fx/movement';
 import { Reminders } from '../fx/Notices';
 import { Backdrop, useCardLens } from '../glass/CardGlass';
 import { BankScreen } from '../screens/Bank';
+import { GuideScreen, GuidesScreen } from '../screens/Guides';
 import { JournalScreen } from '../screens/Journal';
 import { MoreScreen } from '../screens/More';
 import { ReportsScreen } from '../screens/Reports';
@@ -19,6 +20,7 @@ import { isFeed, useRoute, type Route } from './router';
 
 const SCREENS = {
   status: StatusScreen, today: TodayScreen, tasks: TasksScreen, reports: ReportsScreen, skills: SkillsScreen,
+  guides: GuidesScreen, guide: GuideScreen,
   more: MoreScreen, 'more/bank': BankScreen, 'more/journal': JournalScreen, 'more/settings': SettingsScreen,
 } satisfies Record<Route, unknown>;
 /** Glass is for screens that are looked at; screens with lists stay white. */

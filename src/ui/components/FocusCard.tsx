@@ -7,6 +7,7 @@ import type { Task } from '../../game/types';
 import { useToggleTask } from './useToggleTask';
 import { prefersReducedMotion } from '../fx/motion';
 import { QUART_OUT } from '../fx/movement';
+import { GuideLink } from './GuideLink';
 import { Check, duration, endOf, minutesOf, reward } from './parts';
 
 const DONE_MS = 750; // long enough to see the mark, the crossed-out title and the full bar
@@ -63,6 +64,7 @@ export function FocusCard({ task, now, onOpen, onSwap }: { task?: Task; now: num
         <p className={running || done ? 'n-live' : 'n-dim'}>{done ? 'Выполнено' : running ? `Сейчас, до ${endOf(shown)}` : `Далее в ${shown.dueTime}`}</p>
         <div className="n-focus-row">
           <button className="n-focus-title" aria-label={`Открыть: ${shown.title}`} onClick={() => { if (same) onOpen(shown); }}><span>{shown.title}</span></button>
+          <GuideLink title={shown.title} />
           <Check done={done} label={shown.title} onToggle={(el) => { if (same) toggle(shown, el); }} />
         </div>
         {running && <div className="n-elapsed" aria-hidden="true"><span style={{ transform: `scaleX(${done ? 1 : Math.min(1, (now - from) / (to - from))})` }} /></div>}

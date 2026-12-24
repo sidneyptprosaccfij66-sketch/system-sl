@@ -8,9 +8,10 @@ import { stepHabitCount, toggleHabit } from '../game/daily';
 import { totalXpForLevel } from '../game/levels';
 import { checkSkillUnlocks } from '../game/skills';
 import { todayKey } from '../game/state';
-import { addDays } from '../game/time';
+import { saveGuide, type GuideDraft } from '../game/guides';
+import { addDays, weekdayOf } from '../game/time';
 import type { GameState as GS } from '../game/state';
-import type { DayRecord, Photo, Report } from '../game/types';
+import type { DayRecord, GuidePhoto, Photo, Report } from '../game/types';
 import { createMemoryRepo, createMemoryStore } from '../data/memoryRepo';
 import type { Repo } from '../data/repo';
 
@@ -58,6 +59,26 @@ export const DEMO_REPORTS: Report[] = [
     thought: 'Хочу видеть неделю целиком.', systemReply: '[System] День 5 принят. Квест «Лаба» выполнен.' }),
 ];
 
+/** Example guides. The training days are counted from today, so that the demo always has one today. */
+const demoGuides = (weekday: number): GuideDraft[] => {
+  const on = (n: number) => [((weekday - 1 + n) % 7) + 1];
+  return [
+    { title: 'Тренировка', words: 'отжиман', parts: [
+      { name: 'Ноги и спина', days: on(0), text: 'Разминка — 5 мин\nПриседания — 4 × 10\nТяга в наклоне — 4 × 12\nОтжимания — 50 раз\nПланка — 3 × 40 сек\nРастяжка — 5 мин', note: 'Между подходами отдых 90 секунд.' },
+      { name: 'Грудь и плечи', days: on(2), text: 'Разминка — 5 мин\nОтжимания — 4 × 15\nЖим гантелей сидя — 4 × 10\nРазводка — 3 × 12\nРастяжка — 5 мин', note: '' },
+      { name: 'Кардио и пресс', days: on(4), text: 'Бег — 20 мин\nСкручивания — 3 × 20\nПодъём ног — 3 × 15\nЗаминка — 5 мин', note: 'Пульс держать таким, чтобы можно было говорить.' }] },
+    { title: 'Уход', words: '', parts: [
+      { name: 'Утро', days: [], text: 'Умыться — прохладной водой\nУвлажняющий крем\nSPF — за 15 минут до выхода\nПричесаться', note: '' },
+      { name: 'Вечер', days: [], text: 'Умыться — гелем, 1 минута\nУвлажняющий крем\nБальзам для губ\nПочистить зубы и нить', note: 'Новое средство пробовать по одному.' }] },
+    { title: 'Уборка', words: 'разобрать', parts: [
+      { name: '', days: [], text: 'Проветрить — 10 мин\nУбрать со стола лишнее\nПротереть пыль\nВынести мусор', note: '' }] },
+    { title: 'Собрать рюкзак', words: '', parts: [
+      { name: 'С вечера', days: [1, 2, 3, 4, 5, 7], text: 'Ноутбук и зарядка\nТетради\nВода\nПропуск и ключи', note: '' }] },
+  ];
+};
+/** Steps with a random picture from picsum.photos. */
+const PICTURED = ['Приседания', 'Тяга в наклоне', 'Планка', 'Отжимания', 'Бег', 'Увлажняющий крем', 'SPF', 'Бальзам для губ', 'Убрать со стола лишнее', 'Ноутбук и зарядка'];
+
 export function createDemoState(now: number, level = 12): GameState {
   let n = 0;
   const ctx: Ctx = { now: now - 60_000, newId: () => `demo${++n}`, rng: () => 0.3 };
@@ -100,6 +121,10 @@ export function createDemoState(now: number, level = 12): GameState {
   s = { ...s, skills: { ...s.skills, 'sk-pullups': { ...s.skills['sk-pullups'], currentLevel: 2, unlockedNotified: true }, 'sk-handstand': { ...s.skills['sk-handstand'], unlockedNotified: true } } };
   s = applyChanges(s, checkSkillUnlocks(s).changes);
   s = { ...s, reports: Object.fromEntries(DEMO_REPORTS.map((r) => [r.day, r])), photos: Object.fromEntries(DEMO_PHOTOS.map((p) => [p.id, p])) };
+  for (const g of demoGuides(weekdayOf(today))) run(saveGuide(s, ctx, null, g));
+  const pictures: GuidePhoto[] = Object.values(s.guides).flatMap((g) => g.parts.flatMap((p) => p.steps.filter((x) => PICTURED.includes(x.text))
+    .map((x) => ({ id: x.id, guideId: g.id, stepId: x.id, data: `https://picsum.photos/seed/guide-${x.id}/600/600` }))));
+  s = { ...s, guidePhotos: Object.fromEntries(pictures.map((p) => [p.id, p])) };
   return s;
 }
 

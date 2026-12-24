@@ -1,5 +1,5 @@
 // Game state container, change sets and helpers shared by all actions.
-import type { DayRecord, GameEvent, Habit, Idea, LedgerEntry, Learned, PeriodSummary, Photo, Profile, RecurringTemplate, Report, Skill, Task, DayKey } from './types';
+import type { DayRecord, GameEvent, Guide, GuidePhoto, Habit, Idea, LedgerEntry, Learned, PeriodSummary, Photo, Profile, RecurringTemplate, Report, Skill, Task, DayKey } from './types';
 import { dayKeyOf } from './time';
 
 export interface GameState {
@@ -16,11 +16,13 @@ export interface GameState {
   /** Week and month summaries written by the System. */
   periods: Record<string, PeriodSummary>;
   photos: Record<string, Photo>;
+  guides: Record<string, Guide>;
+  guidePhotos: Record<string, GuidePhoto>;
   learned: Learned;
 }
 
 export type Collection = Exclude<keyof GameState, 'profile' | 'learned'>;
-export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'ledger', 'reports', 'periods', 'photos'];
+export const COLLECTIONS: readonly Collection[] = ['tasks', 'habits', 'days', 'recurring', 'ideas', 'skills', 'ledger', 'reports', 'periods', 'photos', 'guides', 'guidePhotos'];
 type Item<C extends Collection> = GameState[C][string];
 
 export interface Changes {

@@ -44,7 +44,7 @@ test('an overdue task can still be done for its points; nothing in the app speak
   await card.getByRole('checkbox', { name: 'Позвонить родителям' }).click();
   await waitWindow(page, 'QUEST COMPLETED');
   assert.equal((await saved(page)).profile.totals.xp, before + 10);
-  for (const hash of ['status', 'today', 'tasks', 'reports', 'skills', 'more', 'more/bank', 'more/journal', 'more/settings']) {
+  for (const hash of ['status', 'today', 'tasks', 'reports', 'skills', 'guides', 'more', 'more/bank', 'more/journal', 'more/settings']) {
     await page.evaluate((h) => { location.hash = '#/' + h; }, hash);
     await page.locator(`[data-section="${hash}"]`).waitFor();
     assert.doesNotMatch(await page.locator('body').innerText(), /штраф|наказани|без youtube/i, hash);

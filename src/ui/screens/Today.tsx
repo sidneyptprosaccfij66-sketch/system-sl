@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { rescheduleTask } from '../../game/actions';
-import { activeHabits, reviewTasks, stepHabitCount, streakLength, toggleHabit } from '../../game/daily';
+import { activeHabits, reviewTasks, stepHabitCount, streakLength } from '../../game/daily';
+import { tickHabit } from '../../game/guides';
 import { markSick, sickDaysUsed } from '../../game/evaluate';
 import { emptyOutcome } from '../../game/state';
 import { addDays, monthOf } from '../../game/time';
@@ -10,6 +11,7 @@ import { longDateCap, plural, relDay } from '../components/format';
 import { useToggleTask } from '../components/useToggleTask';
 import { flyToStat } from '../fx/flyToStat';
 import { AddButton, Check, editTask, endOf, focusTask, Head, minutesOf, NEW_TASK, reward, Ticks, useDay, type Editing } from '../components/parts';
+import { GuideLink, GuideStrip } from '../components/GuideLink';
 import { FocusCard } from '../components/FocusCard';
 import { Morning } from '../components/Morning';
 import { keepPlaces, leave, Num, rowIn, useLinger } from '../fx/movement';
@@ -96,6 +98,7 @@ export function TodayScreen() {
         <b>{t.title}</b>
         <span>{[reward(t), note, t.source === 'calendar' && 'календарь', !note && t.dueTime && t.status === 'open' && minutesOf(endOf(t)) <= now && 'не отмечено'].filter(Boolean).join(' · ')}</span>
       </button>
+      <GuideLink title={t.title} />
       <Check done={done} label={t.title} onToggle={(el) => { if (note) linger(t, el); toggle(real, el); }} />
     </li>;
   };
@@ -107,6 +110,7 @@ export function TodayScreen() {
       </Head>
       <Morning tasks={review} onOpen={(t) => edit(editTask(t))} onKeep={(list, from) => void keepToday(list, from)} onMove={(t, from) => void putOff(t, from)} />
       <FocusCard task={focus} now={now} onOpen={(t) => edit(editTask(t))} onSwap={swap} />
+      <GuideStrip day={day} />
 
       {overdue.length > 0 && <section className="card is-alert">
         <h2>Просрочено</h2>
@@ -136,9 +140,10 @@ export function TodayScreen() {
             : <li key={h.id} className={isDone(h) ? 'is-done' : undefined}>
                 <Check done={isDone(h)} label={h.title} onToggle={(el) => {
                   if (!isDone(h)) void flyToStat(el, h.stat, reward(h));
-                  void engine.run((st, c) => toggleHabit(st, c, h.id, day));
+                  void engine.run((st, c) => tickHabit(st, c, h.id, day));
                 }} />
                 <span className="n-open"><b>{h.title}</b><span>{gain(h)}</span></span>
+                <GuideLink title={h.title} />
               </li>)}
         </ul>
       </section>
