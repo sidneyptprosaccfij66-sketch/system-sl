@@ -52,6 +52,14 @@ export function dateTime(at: number, tz = 'Europe/Moscow'): string {
   return new Intl.DateTimeFormat('ru-RU', { timeZone: tz, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(at));
 }
 
+/** «сегодня в 16:12», «вчера в 23:41», «4 декабря в 12:30». */
+export function dayTime(at: number, now: number, tz = 'Europe/Moscow'): string {
+  const dayOf = (x: number) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(x));
+  const day = dayOf(at), today = dayOf(now);
+  const time = new Intl.DateTimeFormat('ru-RU', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).format(new Date(at));
+  return `${day === today ? 'сегодня' : day === addDays(today, -1) ? 'вчера' : dayMonth(day)} в ${time}`;
+}
+
 export const plusMinutes = (hhmm: string, mins: number): string => {
   const [h, m] = hhmm.split(':').map(Number);
   const t = Math.min(23 * 60 + 59, h * 60 + m + mins);

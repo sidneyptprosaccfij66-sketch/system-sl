@@ -179,18 +179,19 @@ test('a calendar not read for a day says so; one tap brings the guides Claude wr
     return r.fulfill({ json: read ? { items: [{ id: 'g1', summary: 'Памятка', description: `SYSTEM:guide v1\n${JSON.stringify(body)}\n---\n`, ...day }] } : { id: 'new-event', items: [] } });
   });
   const readAt = (at) => editSaved(page, `s.profile.settings.calendar = { connected: true, imports: [], questsCalendarId: 'quests-cal', systemCalendarId: 'system-cal', lastSyncAt: ${at} };`);
-  await readAt(Date.UTC(2026, 11, 5, 20, 41)); // last night: only the small button
+  await readAt(Date.UTC(2026, 11, 5, 20, 41)); // last night
   const today = await nav(page, 'Сегодня');
-  await today.getByRole('button', { name: 'Синхронизировать календарь' }).waitFor();
-  assert.equal(await today.getByRole('region', { name: 'Обновление календаря' }).count(), 0);
-  await readAt(Date.UTC(2026, 11, 5, 9, 30));
+  const card = today.getByRole('region', { name: 'Обновление календаря' });
+  await card.getByText('Обновлён вчера в 23:41').waitFor();
+  assert.equal(await page.evaluate(() => document.querySelector('[aria-label="Daily Quest"]').nextElementSibling.getAttribute('aria-label')), 'Обновление календаря', 'right under the daily quest');
+  await readAt(Date.UTC(2026, 11, 4, 9, 30));
   await nav(page, 'Сегодня');
-  const stale = today.getByRole('region', { name: 'Обновление календаря' });
-  await stale.getByText('Был 5 декабря в 12:30').waitFor();
-  await stale.getByRole('button', { name: 'Обновить' }).click();
+  await card.getByText('Календарь не обновлён').waitFor();
+  await card.getByText('Был 4 декабря в 12:30').waitFor();
+  assert.equal(await card.count(), 1);
+  await card.getByRole('button', { name: 'Обновить' }).click();
   await today.getByRole('navigation', { name: 'Памятки' }).getByRole('link', { name: 'Питание' }).click();
   await page.getByText('3 яйца').waitFor();
   await nav(page, 'Сегодня');
-  assert.equal(await stale.count(), 0);
-  await today.getByRole('button', { name: 'Синхронизировать календарь' }).waitFor();
+  await card.getByText(/^Обновлён сегодня в \d\d:\d\d$/).waitFor();
 }));

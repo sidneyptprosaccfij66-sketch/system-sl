@@ -7,7 +7,7 @@ import { syncCalendar, withCalendar } from '../../calendar/gis';
 import type { CalendarApi, CalendarListItem } from '../../calendar/api';
 import { ensureQuestsCalendar } from '../../calendar/runSync';
 import { Switch } from './controls';
-import { dateTime } from './format';
+import { dateTime, dayTime } from './format';
 
 /** Google gives access for an hour, then nothing new arrives until the person taps. Reminding once a day is enough. */
 const STALE_MS = 24 * 60 * 60_000;
@@ -24,29 +24,19 @@ function useSync() {
   return { engine, state, run };
 }
 
-/** Says plainly that the calendar was not read for a while: reports, quests and guides from Claude wait there. */
-export function CalendarStale() {
+/** When the calendar was read last and the button to read it now: reports, quests and guides from Claude wait there.
+ *  With `staleOnly` it is shown only when the calendar was not read for a day. */
+export function CalendarCard({ staleOnly = false }: { staleOnly?: boolean }) {
   const cal = useGame().profile.settings.calendar;
   const { engine, state, run } = useSync();
-  if (!GOOGLE_CLIENT_ID || !cal.connected || !isStale(cal.lastSyncAt, engine.now())) return null;
+  const now = engine.now(), stale = isStale(cal.lastSyncAt, now);
+  if (!GOOGLE_CLIENT_ID || !cal.connected || (staleOnly && !stale)) return null;
   return (
-    <section className="card n-stale" aria-label="Обновление календаря">
-      <div><b>Календарь не обновлён</b>
-        <p className="n-dim" role="status">{state === 'error' ? 'Не вышло. Проверь интернет и разреши окно Google' : cal.lastSyncAt ? `Был ${dateTime(cal.lastSyncAt)}` : 'Нажми, чтобы получить новое'}</p></div>
-      <button type="button" className="btn" disabled={state === 'busy'} onClick={() => void run()}>{state === 'busy' ? 'Обновляю…' : 'Обновить'}</button>
+    <section className="card n-sync" aria-label="Обновление календаря">
+      <div><b>{stale ? 'Календарь не обновлён' : 'Календарь'}</b>
+        <p className="n-dim" role="status">{state === 'error' ? 'Не вышло. Проверь интернет и разреши окно Google' : cal.lastSyncAt ? `${stale ? 'Был' : 'Обновлён'} ${dayTime(cal.lastSyncAt, now)}` : 'Нажми, чтобы получить новое'}</p></div>
+      <button type="button" className={stale ? 'btn' : 'btn is-quiet'} disabled={state === 'busy'} onClick={() => void run()}>{state === 'busy' ? 'Обновляю…' : 'Обновить'}</button>
     </section>
-  );
-}
-
-/** Small button in the day plan: one tap syncs the calendar without going to Settings. */
-export function CalendarSyncChip() {
-  const cal = useGame().profile.settings.calendar;
-  const { engine, state, run } = useSync();
-  if (!GOOGLE_CLIENT_ID || !cal.connected || isStale(cal.lastSyncAt, engine.now())) return null;
-  return (
-    <button type="button" className={`sync-chip${state === 'error' ? ' is-warn' : ''}`} disabled={state === 'busy'} aria-label="Синхронизировать календарь" onClick={() => void run()}>
-      {state === 'busy' ? 'Обновляю…' : state === 'error' ? 'Не вышло, ещё раз' : 'Обновить календарь'}
-    </button>
   );
 }
 
