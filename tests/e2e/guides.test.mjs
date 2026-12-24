@@ -1,7 +1,7 @@
 // «Памятки»: topics with steps, opened from «Сегодня», from a task and from «Ещё».
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withApp, nav, openMore, saved } from './app-helpers.mjs';
+import { withApp, nav, openMore, saved, editSaved } from './app-helpers.mjs';
 
 const DEC6 = '&now=2026-12-06T09:45:00Z';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -168,4 +168,29 @@ test('a part to read has no boxes; many parts are chosen from a list', () => wit
     assert.equal(await page.getByRole('dialog').count(), 0);
   }
   await guide.getByRole('heading', { name: 'Вечер' }).waitFor();
+}));
+
+test('a calendar not read for a day says so; one tap brings the guides Claude wrote there', () => withApp(DEC6, async ({ page }) => {
+  const body = { title: 'Питание', words: '', parts: [{ name: 'Завтрак', text: 'Омлет — 3 яйца' }] };
+  const day = { start: { date: '2026-12-05' }, end: { date: '2026-12-06' } };
+  await page.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `window.google = { accounts: { oauth2: { initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: 'test', expires_in: 3600 })) }) } } };` }));
+  await page.route('https://www.googleapis.com/calendar/v3/**', (r) => {
+    const read = r.request().method() === 'GET' && r.request().url().includes('/calendars/system-cal/events');
+    return r.fulfill({ json: read ? { items: [{ id: 'g1', summary: 'Памятка', description: `SYSTEM:guide v1\n${JSON.stringify(body)}\n---\n`, ...day }] } : { id: 'new-event', items: [] } });
+  });
+  const readAt = (at) => editSaved(page, `s.profile.settings.calendar = { connected: true, imports: [], questsCalendarId: 'quests-cal', systemCalendarId: 'system-cal', lastSyncAt: ${at} };`);
+  await readAt(Date.UTC(2026, 11, 5, 20, 41)); // last night: only the small button
+  const today = await nav(page, 'Сегодня');
+  await today.getByRole('button', { name: 'Синхронизировать календарь' }).waitFor();
+  assert.equal(await today.getByRole('region', { name: 'Обновление календаря' }).count(), 0);
+  await readAt(Date.UTC(2026, 11, 5, 9, 30));
+  await nav(page, 'Сегодня');
+  const stale = today.getByRole('region', { name: 'Обновление календаря' });
+  await stale.getByText('Был 5 декабря в 12:30').waitFor();
+  await stale.getByRole('button', { name: 'Обновить' }).click();
+  await today.getByRole('navigation', { name: 'Памятки' }).getByRole('link', { name: 'Питание' }).click();
+  await page.getByText('3 яйца').waitFor();
+  await nav(page, 'Сегодня');
+  assert.equal(await stale.count(), 0);
+  await today.getByRole('button', { name: 'Синхронизировать календарь' }).waitFor();
 }));

@@ -9,17 +9,40 @@ import { ensureQuestsCalendar } from '../../calendar/runSync';
 import { Switch } from './controls';
 import { dateTime } from './format';
 
-/** Small «Обновить» button in the day plan: one tap syncs the calendar without going to Settings. */
-export function CalendarSyncChip() {
-  const s = useGame();
+/** Google gives access for an hour, then nothing new arrives until the person taps. Reminding once a day is enough. */
+const STALE_MS = 24 * 60 * 60_000;
+const isStale = (lastSyncAt: number | undefined, now: number) => lastSyncAt === undefined || now - lastSyncAt > STALE_MS;
+
+function useSync() {
   const engine = useEngine();
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
-  if (!GOOGLE_CLIENT_ID || !s.profile.settings.calendar.connected) return null;
   const run = async () => {
     setState('busy');
     try { setState((await syncCalendar(engine, GOOGLE_CLIENT_ID, 'tap')).length ? 'error' : 'idle'); }
     catch { setState('error'); }
   };
+  return { engine, state, run };
+}
+
+/** Says plainly that the calendar was not read for a while: reports, quests and guides from Claude wait there. */
+export function CalendarStale() {
+  const cal = useGame().profile.settings.calendar;
+  const { engine, state, run } = useSync();
+  if (!GOOGLE_CLIENT_ID || !cal.connected || !isStale(cal.lastSyncAt, engine.now())) return null;
+  return (
+    <section className="card n-stale" aria-label="Обновление календаря">
+      <div><b>Календарь не обновлён</b>
+        <p className="n-dim" role="status">{state === 'error' ? 'Не вышло. Проверь интернет и разреши окно Google' : cal.lastSyncAt ? `Был ${dateTime(cal.lastSyncAt)}` : 'Нажми, чтобы получить новое'}</p></div>
+      <button type="button" className="btn" disabled={state === 'busy'} onClick={() => void run()}>{state === 'busy' ? 'Обновляю…' : 'Обновить'}</button>
+    </section>
+  );
+}
+
+/** Small button in the day plan: one tap syncs the calendar without going to Settings. */
+export function CalendarSyncChip() {
+  const cal = useGame().profile.settings.calendar;
+  const { engine, state, run } = useSync();
+  if (!GOOGLE_CLIENT_ID || !cal.connected || isStale(cal.lastSyncAt, engine.now())) return null;
   return (
     <button type="button" className={`sync-chip${state === 'error' ? ' is-warn' : ''}`} disabled={state === 'busy'} aria-label="Синхронизировать календарь" onClick={() => void run()}>
       {state === 'busy' ? 'Обновляю…' : state === 'error' ? 'Не вышло, ещё раз' : 'Обновить календарь'}

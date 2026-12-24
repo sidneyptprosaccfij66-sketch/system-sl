@@ -3,6 +3,7 @@ import { useCallback, useState, type ChangeEvent } from 'react';
 import { coverFromStep, coverOf, doneSteps, isFinished, linkedTo, partToday, removeGuidePhoto, setCover, setStepPhoto, sortedGuides, toggleStep } from '../../game/guides';
 import { addDays, weekdayOf } from '../../game/time';
 import type { DayKey, Guide, GuidePart, GuideStep } from '../../game/types';
+import { CalendarStale } from '../components/CalendarSection';
 import { Sheet } from '../components/controls';
 import { relDay } from '../components/format';
 import { GuideForm, WEEK } from '../components/GuideForm';
@@ -24,6 +25,7 @@ export function GuidesScreen() {
   return (
     <main className="n-page" aria-label="Памятки">
       <header className="screen-head"><Back to={back} /><div className="n-title"><h1>Памятки</h1><AddButton label="Новая памятка" onClick={() => add(true)} /></div></header>
+      <CalendarStale />
       {guides.length === 0 && <section className="card"><p className="n-dim">Памяток пока нет. Добавь тему кнопкой «+»: уход, тренировки, уборка. Шаги можно вставить готовым списком.</p></section>}
       {guides.map((g) => (
         <a key={g.id} className="card n-guide" href={guideHref(g)}><GuideCover s={s} guide={g} /><span className="n-open"><b>{g.title}</b><span>{guideLine(g, day)}</span></span><Chevron /></a>

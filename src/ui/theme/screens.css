@@ -217,6 +217,9 @@ nav.glassSwitch.n-menu { --glass-pill: #0000000f; border-radius: 28px; position:
 .n-cover-grid [aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--text); }
 .n-title .btn { flex: none; background: white; border: 1px solid var(--line); }
 .n-step-photo { min-height: 220px; } /* keeps its place while the photo loads */
+.n-stale { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
+.n-stale b { font-weight: 600; letter-spacing: -.015em; }
+.n-stale .btn { flex: none; width: auto; }
 .n-guide { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
 :is(.n-guide, .n-guide-step) .n-cover { width: 56px; height: 56px; border-radius: 16px; }
 .n-guide-step { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }

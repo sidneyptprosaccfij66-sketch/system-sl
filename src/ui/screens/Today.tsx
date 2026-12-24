@@ -6,7 +6,7 @@ import { markSick, sickDaysUsed } from '../../game/evaluate';
 import { emptyOutcome } from '../../game/state';
 import { addDays, monthOf } from '../../game/time';
 import type { Habit, Task } from '../../game/types';
-import { CalendarSyncChip } from '../components/CalendarSection';
+import { CalendarStale, CalendarSyncChip } from '../components/CalendarSection';
 import { longDateCap, plural, relDay } from '../components/format';
 import { useToggleTask } from '../components/useToggleTask';
 import { flyToStat } from '../fx/flyToStat';
@@ -108,6 +108,7 @@ export function TodayScreen() {
       <Head over={longDateCap(day) + (record?.sick ? ', больничный' : '')} title="Сегодня">
         <AddButton label="Новое задание" onClick={() => edit(NEW_TASK)} />
       </Head>
+      <CalendarStale />
       <Morning tasks={review} onOpen={(t) => edit(editTask(t))} onKeep={(list, from) => void keepToday(list, from)} onMove={(t, from) => void putOff(t, from)} />
       <FocusCard task={focus} now={now} onOpen={(t) => edit(editTask(t))} onSwap={swap} />
       <GuideStrip day={day} />
